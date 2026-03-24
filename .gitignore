@@ -8,6 +8,10 @@ centralized_data/
 
 # Experiments (logs are OK, raw plots not needed)
 experiments/reports/
+deployment/paper_runtime_state.json
+deployment/paper_signal_log.csv
+deployment/paper_trade_log.csv
+deployment/paper_trade_runner.log
 
 # OS
 .DS_Store

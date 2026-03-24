@@ -1,311 +1,232 @@
-# KalenTheDon — ML Trading Research SOP
-
----
-
-# 0) Mission
-
-Build an institutional-grade ML trading system for Hyperliquid perpetuals that:
-
-- Avoids lookahead bias
-- Avoids label leakage
-- Uses purged walk-forward validation
-- Evaluates model skill before PnL
-- Is reproducible and version-controlled
-- Does NOT optimize based solely on backtest returns
-
-Non-Negotiables:
-- No threshold tuning based on PnL alone
-- No hyperparameter tuning without out-of-sample validation
-- Every change must pass a robustness test
-
----
-
-# 1) Current System Snapshot (UPDATE EVERY SESSION)
-
-Date:
-Symbol:
-Interval:
-Lookback Weeks:
-Rows Loaded:
-
-## Label Definition
-Horizon (bars):
-Threshold:
-Label Type:
-- [ ] Up move (future_ret > threshold)
-- [ ] Down move (future_ret < -threshold)
-
-## Feature Set
-- log_ret_1
-- ret_1
-- ema_20
-- ema_50
-- ema_diff
-- rsi_14
-- atr_14
-- vol_60
-- hour
-- dow
-
-## Validation Setup
-Train Size:
-Test Size:
-Step Size:
-Purge Size:
-Embargo:
-Calibration:
-Early Stopping:
-
-## Model
-Model Type:
-Key Params:
-Notes:
-
-## Strategy Mapping
-Probability Column:
-Thresholds:
-Commission:
-Use Prev Bar Signal:
-Signal Inversion Active:
-
----
-
-# 2) Latest Experiment Results
-
-## OOS Diagnostics
-OOS AUC:
-OOS LogLoss:
-OOS AUC (inverted):
-Positive Rate:
-
-## Backtest Summary
-Return:
-Buy & Hold:
-Return - Buy & Hold:
-Max Drawdown:
-Return / |DD|:
-Sharpe:
-Profit Factor:
-Trades:
-Exposure:
-Commission Used:
-Regime Tag:
-
----
-
-# 3) Verified Findings (Permanent)
-
-### Signal Inversion Discovery
-- Global OOS inverted AUC materially exceeded raw AUC in recent tests.
-- Fold-level stability is mixed, so inversion is not yet permanent truth.
-- Current inversion in strategy is a temporary research device, not final production logic.
+# KalenTheDon Trading Research + Ops SOP
+
+## Mission
+
+Build and operate crypto trading bots that are:
+
+- walk-forward validated
+- robust to fees and regime changes
+- reproducible
+- promoted only when they clear explicit live gates
+
+Current operating rule:
+- ETH on Binance Futures is the only approved live candidate.
+- LTC on Binance Futures is the best separate-bot research candidate, but it is not approved yet.
+
+## Current Strategy In Plain English
+
+The approved ETH bot is a short-term shorting bot.
+
+What it does:
+- watches the model’s probability that price will drop over the next few hours
+- only considers shorts when the market is sideways instead of strongly bullish
+- prefers setups where price is slightly above its 50-bar average
+- avoids unusually high-volatility conditions
+- exits when the short edge fades or the market flips bullish
+
+In simple terms:
+- it tries to short temporary overextension, not call huge macro crashes
+
+## Current Approved ETH Bot
+
+Source of truth:
+- [live_strategy_manifest.json](/Users/kalenthedon/KalenTheDon/deployment/live_strategy_manifest.json)
+- [live_candidate_policy.json](/Users/kalenthedon/KalenTheDon/experiments/live_candidate_policy.json)
+
+Current approved variant:
+- `policy_sideways_above_ema50_pvfloor_0p0025_vrmax_1p00_hold_6_band_0.49_0.70_exitbull`
+
+Key metrics:
+- return: `+22.83%`
+- profit factor: `1.337`
+- max drawdown: `-18.36%`
+- trades: `91`
+- trades/year: `20.8`
+- recent-window robustness: passed
+- temporal stability: passed
+- cost resilience: passed through `1.5x` commission stress
+
+## Current Separate-Bot Research Status
+
+ETH / Binance Futures:
+- approved for paper trading now
 
-### Cost Sensitivity
-- Performance meaningfully changes under higher commission.
-- Current edge is still fragile to friction.
+LTC / Binance Futures:
+- strongest second-bot candidate
+- latest portability result:
+  - return `+92.77%`
+  - profit factor `1.824`
+  - max drawdown `-24.40%`
+  - trades `117`
+- not approved yet because worst segment return is still too weak
 
-### Data Depth Constraint
-- Current 1h dataset has produced too few folds.
-- Must extend historical coverage before making strong conclusions.
+Other tested markets:
+- BTC, SOL, XRP, DOGE, ADA, AVAX, BNB, LINK do not currently justify their own bot on the ETH template
 
----
+## Commands You Will Actually Use
 
-# 4) Professional Roadmap (Do Not Reorder Without Justification)
+These aliases are auto-loaded from [project_aliases.zsh](/Users/kalenthedon/KalenTheDon/project_aliases.zsh) through `~/.zshrc`.
 
-D) Fold-by-fold stability diagnostics  
-B) Extend historical depth  
-A) Clean label alignment (remove inversion hack)  
-C) Redesign execution mapping (ranking / sizing / regime filter)
+Open a new VS Code terminal, then use:
 
----
+- `ktd-cd`
+  - go to the repo
+- `ktd-status`
+  - quick repo status + latest commit
+- `ktd-dashboard`
+  - rebuild and open the research dashboard summary
+- `ktd-backtest`
+  - run the full backtest / promotion pipeline
+- `ktd-portability`
+  - run the saved cross-market portability script
+- `ktd-signal`
+  - run one live signal cycle against the current manifest
+- `ktd-paper-once`
+  - refresh market data and run one paper-trading cycle
+- `ktd-paper-daemon`
+  - keep paper trading running continuously for the approved bot
+- `ktd-paper-signals`
+  - inspect the latest paper-trading signal decisions
+- `ktd-paper-trades`
+  - inspect completed paper trades
+- `ktd-paper-state`
+  - inspect current paper position/equity state
 
-# 5) Robustness Tests (Required Before Any Claim)
+## Restarting VS Code
 
-- Commission doubled
-- Horizon ±25%
-- Train window ±25%
-- Different symbol test
-- Regime split (bull vs bear)
-- Feature importance stability
-- Fold stability
-
----
+When VS Code restarts, you do not need to rebuild everything.
 
-# 6) Change Log (Append Only)
+What to do:
 
-YYYY-MM-DD:
-- Description of change
-- Reason
-- Result summary
+1. Open a fresh terminal.
+2. Run `ktd-status`.
+3. Run `ktd-dashboard` if you want the latest research summary.
+4. If paper trading should be active:
+   - either start `ktd-paper-daemon`
+   - or confirm your scheduler is already running it outside VS Code
 
----
-
-# 7) How To Use This File
-
-At the start of every research session:
-1. Pull latest repo
-2. Run backtest
-3. Record diagnostics
-4. Update Snapshot + Results
-5. Commit changes
-
-
-## Run Backtest Cmd
-python -m src.backtests.run_ml_backtest
-
-## Start Enviorment
-source .venv/bin/activate
-python -m src.backtests.run_ml_backtest
-
-Never skip logging.python -m py_compile src/ml/walkforward_train.py# KalenTheDon — ML Trading Research SOP
-
----
-
-# 0) Mission
-
-Build an institutional-grade ML trading system for Hyperliquid perpetuals that:
-
-- Avoids lookahead bias
-- Avoids label leakage
-- Uses purged walk-forward validation
-- Evaluates model skill before PnL
-- Is reproducible and version-controlled
-- Does NOT optimize based solely on backtest returns
-
-Non-Negotiables:
-- No threshold tuning based on PnL alone
-- No hyperparameter tuning without out-of-sample validation
-- Every change must pass a robustness test
-
----
+Why:
+- aliases are loaded automatically in new terminals from `~/.zshrc`
+- the approved manifest already exists on disk
+- the paper trader uses persistent files in `deployment/`, so it can resume state
 
-# 1) Current System Snapshot (UPDATE EVERY SESSION)
+## Paper Trading
 
-Date:
-Symbol:
-Interval:
-Lookback Weeks:
-Rows Loaded:
-
-## Label Definition
-Horizon (bars):
-Threshold:
-Label Type:
-- [ ] Up move (future_ret > threshold)
-- [ ] Down move (future_ret < -threshold)
+### What Exists Now
 
-## Feature Set
-- log_ret_1
-- ret_1
-- ema_20
-- ema_50
-- ema_diff
-- rsi_14
-- atr_14
-- vol_60
-- hour
-- dow
+Paper trading is implemented in:
+- [paper_trade_runner.py](/Users/kalenthedon/KalenTheDon/src/deployment/paper_trade_runner.py)
+- [paper_trade_daemon.py](/Users/kalenthedon/KalenTheDon/src/deployment/paper_trade_daemon.py)
 
-## Validation Setup
-Train Size:
-Test Size:
-Step Size:
-Purge Size:
-Embargo:
-Calibration:
-Early Stopping:
+Paper-trading files:
+- state: [paper_runtime_state.json](/Users/kalenthedon/KalenTheDon/deployment/paper_runtime_state.json)
+- signal log: [paper_signal_log.csv](/Users/kalenthedon/KalenTheDon/deployment/paper_signal_log.csv)
+- trade log: [paper_trade_log.csv](/Users/kalenthedon/KalenTheDon/deployment/paper_trade_log.csv)
 
-## Model
-Model Type:
-Key Params:
-Notes:
+### What `ktd-paper-once` Does
 
-## Strategy Mapping
-Probability Column:
-Thresholds:
-Commission:
-Use Prev Bar Signal:
-Signal Inversion Active:
+On each run it:
+- refreshes the market data CSV for the manifest symbol
+- runs one approved signal cycle
+- updates paper position state
+- records realized paper trades, fees, and equity when exits happen
 
----
+### What `ktd-paper-daemon` Does
 
-# 2) Latest Experiment Results
+It is a long-running loop.
 
-## OOS Diagnostics
-OOS AUC:
-OOS LogLoss:
-OOS AUC (inverted):
-Positive Rate:
+It:
+- runs once immediately
+- then sleeps until just after the next 1h candle should be closed
+- refreshes market data
+- runs the next paper cycle
+- repeats forever
 
-## Backtest Summary
-Return:
-Buy & Hold:
-Return - Buy & Hold:
-Max Drawdown:
-Return / |DD|:
-Sharpe:
-Profit Factor:
-Trades:
-Exposure:
-Commission Used:
-Regime Tag:
+This means:
+- you do **not** need to manually trigger it every hour
+- “schedule it hourly” means “run one decision per new hourly candle,” not “sit there and click it by hand”
 
----
+## Scheduler vs Perpetual Process
 
-# 3) Verified Findings (Permanent)
+For a 1h strategy, there are two valid operating models:
 
-### Signal Inversion Discovery
-- Global OOS inverted AUC materially exceeded raw AUC in recent tests.
-- Fold-level stability is mixed, so inversion is not yet permanent truth.
-- Current inversion in strategy is a temporary research device, not final production logic.
+### Option A: Scheduler
 
-### Cost Sensitivity
-- Performance meaningfully changes under higher commission.
-- Current edge is still fragile to friction.
+Run one cycle every hour a few minutes after the candle closes.
 
-### Data Depth Constraint
-- Current 1h dataset has produced too few folds.
-- Must extend historical coverage before making strong conclusions.
+Pros:
+- simpler
+- more fault-tolerant
+- easier to restart
 
----
+Example cron:
 
-# 4) Professional Roadmap (Do Not Reorder Without Justification)
+```bash
+5 * * * * cd /Users/kalenthedon/KalenTheDon && ./.venv/bin/python src/deployment/paper_trade_runner.py >> deployment/paper_trade_runner.log 2>&1
+```
 
-D) Fold-by-fold stability diagnostics  
-B) Extend historical depth  
-A) Clean label alignment (remove inversion hack)  
-C) Redesign execution mapping (ranking / sizing / regime filter)
+### Option B: Perpetual Process
 
----
+Run:
 
-# 5) Robustness Tests (Required Before Any Claim)
+```bash
+ktd-paper-daemon
+```
 
-- Commission doubled
-- Horizon ±25%
-- Train window ±25%
-- Different symbol test
-- Regime split (bull vs bear)
-- Feature importance stability
-- Fold stability
+Pros:
+- one command
+- no external scheduler needed
 
----
+Cons:
+- if the terminal/process dies, paper trading stops until restarted
 
-# 6) Change Log (Append Only)
+Recommended:
+- use the scheduler for reliability
+- use the daemon while actively monitoring from VS Code
 
-YYYY-MM-DD:
-- Description of change
-- Reason
-- Result summary
+## What To Run And Why
 
----
+### Daily / Normal Ops
 
-# 7) How To Use This File
+- `ktd-paper-daemon` or the hourly scheduler
+  - keeps ETH paper trading active
+- `ktd-paper-signals`
+  - confirms what the bot is deciding
+- `ktd-paper-trades`
+  - shows realized paper fills/PnL
 
-At the start of every research session:
-1. Pull latest repo
-2. Run backtest
-3. Record diagnostics
-4. Update Snapshot + Results
-5. Commit changes
+### Research / Strategy Updates
 
-Never skip logging.
+- `ktd-backtest`
+  - refreshes experiments, promotion logic, live candidate artifacts, and manifest
+- `ktd-dashboard`
+  - inspect latest leaderboard, live candidate, portability, and freshness sections
+- `ktd-portability`
+  - evaluate whether a different market deserves its own separate bot
+
+## Promotion Rule
+
+Do not treat a strategy as operationally ready unless it clears:
+
+- trade count floor
+- trades/year floor
+- profit factor floor
+- drawdown floor
+- temporal stability
+- recent-window robustness
+- cost resilience
+
+Paper trading is the bridge between:
+- “approved on research artifacts”
+- and “safe enough to consider real execution”
+
+## Current Recommendation
+
+Do now:
+- paper trade ETH
+- continue LTC research as a separate bot candidate
+
+Do not do yet:
+- deploy LTC live
+- treat cross-asset portability as solved
+- assume a single multi-coin bot is better than separate bots

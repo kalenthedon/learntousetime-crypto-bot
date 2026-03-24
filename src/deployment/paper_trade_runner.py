@@ -13,6 +13,8 @@ if __package__ is None or __package__ == "":
 from src.deployment.live_strategy_manifest import load_live_strategy_manifest
 from src.deployment.runtime_state import load_runtime_state, save_runtime_state
 from src.deployment.signal_runner import run_signal_cycle
+from src.data.binance_futures import load_or_fetch as load_or_fetch_binance_futures
+from src.data.hyperliquid import load_or_fetch as load_or_fetch_hyperliquid
 
 
 PAPER_STATE_PATH = "deployment/paper_runtime_state.json"
@@ -83,6 +85,27 @@ def _paper_defaults(initial_equity_usd: float, position_notional_usd: float) -> 
     }
 
 
+def refresh_manifest_market_data(manifest: dict, lookback_weeks: int = 250) -> dict:
+    data_source = str(manifest["data_source"]).strip().lower()
+    symbol = str(manifest["symbol"]).strip().upper()
+    interval = str(manifest["interval"]).strip()
+
+    if data_source == "binance_futures":
+        df = load_or_fetch_binance_futures(symbol, interval, lookback_weeks)
+    elif data_source == "hyperliquid":
+        df = load_or_fetch_hyperliquid(symbol, interval, lookback_weeks)
+    else:
+        raise ValueError(f"Unsupported data_source for paper refresh: {data_source}")
+
+    return {
+        "data_source": data_source,
+        "symbol": symbol,
+        "interval": interval,
+        "rows": int(len(df)),
+        "last_bar_timestamp": str(df.index.max()) if len(df) else None,
+    }
+
+
 def run_paper_trade_cycle(
     manifest_path: str | None = None,
     state_path: str = PAPER_STATE_PATH,
@@ -91,13 +114,19 @@ def run_paper_trade_cycle(
     initial_equity_usd: float = 100_000.0,
     position_notional_usd: float = 10_000.0,
     lookback_bars: int = 400,
+    refresh_market_data: bool = True,
+    lookback_weeks: int = 250,
 ) -> dict:
     manifest = load_live_strategy_manifest(path=manifest_path) if manifest_path else load_live_strategy_manifest()
     prior_state = load_runtime_state(path=state_path)
+    refresh_info = None
 
     if "paper_initial_equity_usd" not in prior_state:
         prior_state.update(_paper_defaults(initial_equity_usd, position_notional_usd))
         save_runtime_state(prior_state, path=state_path)
+
+    if refresh_market_data:
+        refresh_info = refresh_manifest_market_data(manifest, lookback_weeks=lookback_weeks)
 
     result = run_signal_cycle(
         manifest_path=manifest_path,
@@ -110,6 +139,7 @@ def run_paper_trade_cycle(
     if result.get("status") != "ok":
         return {
             **result,
+            "market_refresh": refresh_info,
             "paper_equity_usd": float(state.get("paper_equity_usd", initial_equity_usd)),
             "paper_trade_count": int(state.get("paper_trade_count", 0)),
         }
@@ -186,6 +216,7 @@ def run_paper_trade_cycle(
 
     return {
         **result,
+        "market_refresh": refresh_info,
         "paper_equity_usd": mark_to_market_equity,
         "paper_cash_balance_usd": paper_cash,
         "paper_realized_pnl_usd": paper_realized,
@@ -204,6 +235,8 @@ def main() -> None:
     parser.add_argument("--initial-equity-usd", type=float, default=100_000.0)
     parser.add_argument("--position-notional-usd", type=float, default=10_000.0)
     parser.add_argument("--lookback-bars", type=int, default=400)
+    parser.add_argument("--lookback-weeks", type=int, default=250)
+    parser.add_argument("--skip-refresh-market-data", action="store_true")
     args = parser.parse_args()
 
     result = run_paper_trade_cycle(
@@ -214,6 +247,8 @@ def main() -> None:
         initial_equity_usd=args.initial_equity_usd,
         position_notional_usd=args.position_notional_usd,
         lookback_bars=args.lookback_bars,
+        refresh_market_data=not args.skip_refresh_market_data,
+        lookback_weeks=args.lookback_weeks,
     )
     print(json.dumps(result, indent=2, sort_keys=True, default=str))
 
