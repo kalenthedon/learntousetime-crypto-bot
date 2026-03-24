@@ -2,9 +2,9 @@
   "data_source": "binance_futures",
   "deployment_blockers": [
     "policy promotion gate did not pass",
-    "profit_factor 0.573 < 1.050",
-    "return_pct -69.54 <= 0.00",
-    "max_drawdown_pct -79.74 < -25.00",
+    "profit_factor 0.623 < 1.050",
+    "return_pct -65.79 <= 0.00",
+    "max_drawdown_pct -77.12 < -25.00",
     "execution cost resilience failed"
   ],
   "deployment_requirements": {
@@ -26,46 +26,46 @@
       {
         "commission": 0.001,
         "commission_multiplier": 1.0,
-        "max_drawdown_pct": -79.74350172219387,
-        "net_pnl_per_trade": -168.3842424213074,
-        "pre_fee_pnl_per_trade_est": -21.82309927360774,
-        "profit_factor": 0.572718461588206,
-        "return_pct": -69.54269211999996
+        "max_drawdown_pct": -77.11798385221354,
+        "net_pnl_per_trade": -152.29073604166686,
+        "pre_fee_pnl_per_trade_est": 1.9056249999996737,
+        "profit_factor": 0.6233321110169794,
+        "return_pct": -65.78959797000009
       },
       {
         "commission": 0.00125,
         "commission_multiplier": 1.25,
-        "max_drawdown_pct": -83.05337648756502,
-        "net_pnl_per_trade": -181.36111825060496,
-        "pre_fee_pnl_per_trade_est": -11.916973365617253,
-        "profit_factor": 0.5195030691325161,
-        "return_pct": -74.90214183749984
+        "max_drawdown_pct": -81.1833091999872,
+        "net_pnl_per_trade": -167.52356704282417,
+        "pre_fee_pnl_per_trade_est": 9.23460648148128,
+        "profit_factor": 0.5654143072962352,
+        "return_pct": -72.37018096250004
       },
       {
         "commission": 0.0015,
         "commission_multiplier": 1.5,
-        "max_drawdown_pct": -85.82203669778389,
-        "net_pnl_per_trade": -192.3458258837771,
-        "pre_fee_pnl_per_trade_est": -4.424358353510513,
-        "profit_factor": 0.4723335788743755,
-        "return_pct": -79.43882608999992
+        "max_drawdown_pct": -84.40724926015635,
+        "net_pnl_per_trade": -179.4614801504633,
+        "pre_fee_pnl_per_trade_est": 15.873356481481096,
+        "profit_factor": 0.5143274289553558,
+        "return_pct": -77.52735942500016
       },
       {
         "commission": 0.002,
         "commission_multiplier": 2.0,
-        "max_drawdown_pct": -89.96246051193873,
-        "net_pnl_per_trade": -208.20609133171874,
-        "pre_fee_pnl_per_trade_est": 8.770895883777683,
-        "profit_factor": 0.39333479552669515,
-        "return_pct": -85.98911571999983
+        "max_drawdown_pct": -89.15699869197579,
+        "net_pnl_per_trade": -196.50154175925957,
+        "pre_fee_pnl_per_trade_est": 27.198888888888405,
+        "profit_factor": 0.4289088464204453,
+        "return_pct": -84.88866604000007
       }
     ],
     "stress_window_max_multiplier": 1.5,
     "tested_variant": "policy_block_bull_hold_0_cap_0.62"
   },
   "execution_side": "short",
-  "generated_at": "2026-03-24T11:16:11.180425",
-  "git_commit": "0c6d3ef25a8a733f7c3840083ec728c218707152",
+  "generated_at": "2026-03-24T11:42:17.640742",
+  "git_commit": "031b1fd96b89d54193e661e1f7884bc68ba5138b",
   "horizon_bars": 8,
   "interval": "1h",
   "label_target": "downside",
@@ -73,7 +73,7 @@
   "model_bundle_path": "deployment/live_model_bundle.joblib",
   "promotion_gate_passed": false,
   "promotion_source": "policy_baseline",
-  "run_id": "20260324_111611",
+  "run_id": "20260324_114217",
   "runtime_params": {
     "block_bull_regime": true,
     "exit_thr": 0.5,
@@ -87,21 +87,21 @@
   },
   "strategy_name": "MLSignalStrategyShort",
   "symbol": "ETH",
-  "threshold": 0.004,
+  "threshold": 0.0038,
   "trade_enabled": false,
   "validation_metrics": {
     "avg_trade_duration_hours": 6.0,
-    "execution_quality_score": -15.0,
-    "fee_drag_return_pct": 60.529752119999955,
-    "max_drawdown_pct": -79.74350172219387,
-    "net_pnl_per_trade": -168.3842424213074,
-    "net_pnl_total": -69542.69211999995,
-    "pre_fee_pnl_per_trade_est": -21.82309927360774,
-    "pre_fee_return_pct_est": -9.01294,
-    "profit_factor": 0.572718461588206,
-    "return_pct": -69.54269211999996,
-    "trades": 413,
-    "trades_per_year": 94.51891496749602
+    "execution_quality_score": -28.0,
+    "fee_drag_return_pct": 66.61282796999994,
+    "max_drawdown_pct": -77.11798385221354,
+    "net_pnl_per_trade": -152.29073604166686,
+    "net_pnl_total": -65789.59797000009,
+    "pre_fee_pnl_per_trade_est": 1.9056249999996737,
+    "pre_fee_return_pct_est": 0.8232299999998531,
+    "profit_factor": 0.6233321110169794,
+    "return_pct": -65.78959797000009,
+    "trades": 432,
+    "trades_per_year": 98.86724277471738
   },
   "variant": "policy_block_bull_hold_0_cap_0.62"
 }
