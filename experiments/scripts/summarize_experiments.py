@@ -811,6 +811,7 @@ def make_live_candidate_table(live_policy):
 
     evidence = live_policy.get("promotion_evidence") or {}
     cost_resilience = live_policy.get("execution_cost_resilience") or {}
+    temporal_stability = live_policy.get("temporal_stability") or {}
     if evidence:
         table.add_row("Score Delta", fmt_num(safe_float(evidence.get("execution_quality_score_delta")), 1))
         table.add_row("PF Delta", fmt_num(safe_float(evidence.get("profit_factor_delta")), 3))
@@ -821,6 +822,15 @@ def make_live_candidate_table(live_policy):
             table.add_row("Cost Stress Max", f"{cost_resilience.get('stress_window_max_multiplier', 'nan')}x")
         else:
             table.add_row("Cost Resilience", "not tested for current candidate")
+    if temporal_stability:
+        if temporal_stability.get("available", False):
+            table.add_row("Temporal Stability", "available")
+            table.add_row("Stable Segments +", fmt_num(safe_float(temporal_stability.get("positive_segment_share")) * 100.0, 1) + "%")
+            table.add_row("Stable Segments >=0", fmt_num(safe_float(temporal_stability.get("non_negative_segment_share")) * 100.0, 1) + "%")
+            table.add_row("Worst Segment Return", fmt_pct(safe_float(temporal_stability.get("worst_segment_return_pct")), 2))
+            table.add_row("Worst Segment DD", fmt_pct(safe_float(temporal_stability.get("worst_segment_drawdown_pct")), 2))
+        else:
+            table.add_row("Temporal Stability", "not available")
 
     return table
 
@@ -845,6 +855,7 @@ def make_live_manifest_table(live_manifest):
     validation = live_manifest.get("validation_metrics", {})
     blockers = live_manifest.get("deployment_blockers", [])
     cost_resilience = live_manifest.get("execution_cost_resilience") or {}
+    temporal_stability = live_manifest.get("temporal_stability") or {}
 
     table.add_row("Variant", str(live_manifest.get("variant", "missing")))
     table.add_row("Strategy", str(live_manifest.get("strategy_name", "missing")))
@@ -860,6 +871,15 @@ def make_live_manifest_table(live_manifest):
             table.add_row("Cost Stress Max", f"{cost_resilience.get('stress_window_max_multiplier', 'nan')}x")
         else:
             table.add_row("Cost Resilience", "not tested for current candidate")
+    if temporal_stability:
+        if temporal_stability.get("available", False):
+            table.add_row("Temporal Stability", "available")
+            table.add_row("Stable Segments +", fmt_num(safe_float(temporal_stability.get("positive_segment_share")) * 100.0, 1) + "%")
+            table.add_row("Stable Segments >=0", fmt_num(safe_float(temporal_stability.get("non_negative_segment_share")) * 100.0, 1) + "%")
+            table.add_row("Worst Segment Return", fmt_pct(safe_float(temporal_stability.get("worst_segment_return_pct")), 2))
+            table.add_row("Worst Segment DD", fmt_pct(safe_float(temporal_stability.get("worst_segment_drawdown_pct")), 2))
+        else:
+            table.add_row("Temporal Stability", "not available")
     table.add_row("Entry Min / Max", f"{fmt_num(safe_float(runtime.get('short_thr')), 3)} / {fmt_num(safe_float(runtime.get('short_entry_max_prob')), 3)}")
     max_hold = runtime.get("max_hold_bars", -1)
     max_hold_text = "none" if safe_float(max_hold) == -1 else str(max_hold)
@@ -1170,6 +1190,8 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
     live_manifest_blockers = (live_manifest or {}).get("deployment_blockers", []) if live_manifest else []
     live_policy_cost_resilience = (live_policy or {}).get("execution_cost_resilience", {}) if live_policy else {}
     live_manifest_cost_resilience = (live_manifest or {}).get("execution_cost_resilience", {}) if live_manifest else {}
+    live_policy_temporal_stability = (live_policy or {}).get("temporal_stability", {}) if live_policy else {}
+    live_manifest_temporal_stability = (live_manifest or {}).get("temporal_stability", {}) if live_manifest else {}
 
     def make_live_candidate_html():
         if not live_policy or not live_candidate:
@@ -1214,6 +1236,17 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
                 ])
             else:
                 rows.append(("Cost Resilience", "not tested for current candidate"))
+        if live_policy_temporal_stability:
+            if live_policy_temporal_stability.get("available", False):
+                rows.extend([
+                    ("Temporal Stability", "available"),
+                    ("Stable Segments +", fmt_pct_html(safe_float(live_policy_temporal_stability.get("positive_segment_share")) * 100.0, 1)),
+                    ("Stable Segments >=0", fmt_pct_html(safe_float(live_policy_temporal_stability.get("non_negative_segment_share")) * 100.0, 1)),
+                    ("Worst Segment Return", fmt_pct_html(live_policy_temporal_stability.get("worst_segment_return_pct"), 2)),
+                    ("Worst Segment DD", fmt_pct_html(live_policy_temporal_stability.get("worst_segment_drawdown_pct"), 2)),
+                ])
+            else:
+                rows.append(("Temporal Stability", "not available"))
 
         row_html = "".join([f"<tr><td>{label}</td><td>{value}</td></tr>" for label, value in rows])
         return f"""
@@ -1271,6 +1304,17 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
                 ])
             else:
                 rows.append(("Cost Resilience", "not tested for current candidate"))
+        if live_manifest_temporal_stability:
+            if live_manifest_temporal_stability.get("available", False):
+                rows.extend([
+                    ("Temporal Stability", "available"),
+                    ("Stable Segments +", fmt_pct_html(safe_float(live_manifest_temporal_stability.get("positive_segment_share")) * 100.0, 1)),
+                    ("Stable Segments >=0", fmt_pct_html(safe_float(live_manifest_temporal_stability.get("non_negative_segment_share")) * 100.0, 1)),
+                    ("Worst Segment Return", fmt_pct_html(live_manifest_temporal_stability.get("worst_segment_return_pct"), 2)),
+                    ("Worst Segment DD", fmt_pct_html(live_manifest_temporal_stability.get("worst_segment_drawdown_pct"), 2)),
+                ])
+            else:
+                rows.append(("Temporal Stability", "not available"))
         if live_manifest_blockers:
             rows.append(("Deployment Blockers", "<br>".join(live_manifest_blockers)))
         row_html = "".join([f"<tr><td>{label}</td><td>{value}</td></tr>" for label, value in rows])

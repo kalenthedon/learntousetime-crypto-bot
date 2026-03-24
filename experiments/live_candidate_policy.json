@@ -184,6 +184,91 @@
   },
   "run_id": "20260324_143142",
   "symbol": "ETH",
+  "temporal_stability": {
+    "available": true,
+    "median_segment_return_pct": 1.2259774249999973,
+    "non_negative_segment_share": 0.5,
+    "positive_segment_share": 0.5,
+    "segment_count": 6,
+    "segments": [
+      {
+        "avg_trade_duration_hours": 57.0,
+        "max_drawdown_pct": -11.588292797337097,
+        "profit_factor": 3.4868744371212688,
+        "return_pct": 26.920963010000023,
+        "segment_end": "2022-07-27 19:00:00+00:00",
+        "segment_id": 1,
+        "segment_rows": 6384,
+        "segment_start": "2021-11-03 20:00:00+00:00",
+        "trades": 10,
+        "trades_per_year": 13.733354222152593
+      },
+      {
+        "avg_trade_duration_hours": 14.0,
+        "max_drawdown_pct": -8.46552156479472,
+        "profit_factor": 1.352336391328519,
+        "return_pct": 3.00153217999998,
+        "segment_end": "2023-04-19 19:00:00+00:00",
+        "segment_id": 2,
+        "segment_rows": 6384,
+        "segment_start": "2022-07-27 20:00:00+00:00",
+        "trades": 16,
+        "trades_per_year": 21.97336675544415
+      },
+      {
+        "avg_trade_duration_hours": 10.0,
+        "max_drawdown_pct": -2.808525092160563,
+        "profit_factor": 0.8892129577180665,
+        "return_pct": -0.5495773299999855,
+        "segment_end": "2024-01-10 19:00:00+00:00",
+        "segment_id": 3,
+        "segment_rows": 6384,
+        "segment_start": "2023-04-19 20:00:00+00:00",
+        "trades": 12,
+        "trades_per_year": 16.480025066583114
+      },
+      {
+        "avg_trade_duration_hours": 11.0,
+        "max_drawdown_pct": -8.668345490813934,
+        "profit_factor": 0.539465170269883,
+        "return_pct": -3.500279150000031,
+        "segment_end": "2024-10-02 19:00:00+00:00",
+        "segment_id": 4,
+        "segment_rows": 6384,
+        "segment_start": "2024-01-10 20:00:00+00:00",
+        "trades": 9,
+        "trades_per_year": 12.360018799937334
+      },
+      {
+        "avg_trade_duration_hours": 15.0,
+        "max_drawdown_pct": -24.253750741575686,
+        "profit_factor": 0.49494780365059643,
+        "return_pct": -14.196427360000074,
+        "segment_end": "2025-06-25 19:00:00+00:00",
+        "segment_id": 5,
+        "segment_rows": 6384,
+        "segment_start": "2024-10-02 20:00:00+00:00",
+        "trades": 24,
+        "trades_per_year": 32.96005013316623
+      },
+      {
+        "avg_trade_duration_hours": 24.0,
+        "max_drawdown_pct": -17.323268367253576,
+        "profit_factor": 1.2554706322480094,
+        "return_pct": 6.703000570000003,
+        "segment_end": "2026-03-18 19:00:00+00:00",
+        "segment_id": 6,
+        "segment_rows": 6384,
+        "segment_start": "2025-06-25 20:00:00+00:00",
+        "trades": 31,
+        "trades_per_year": 42.57339808867304
+      }
+    ],
+    "segments_with_trades": 6,
+    "tested_variant": "policy_sideways_above_ema50_hold_9_band_0.49_0.70",
+    "worst_segment_drawdown_pct": -24.253750741575686,
+    "worst_segment_return_pct": -14.196427360000074
+  },
   "threshold": 0.004,
   "timestamp": "2026-03-24T14:31:42.241781"
 }

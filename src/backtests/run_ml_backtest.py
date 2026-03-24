@@ -34,6 +34,7 @@ ACTIVE_BASELINE_VARIANT = "short_only_block_bull"
 ACTIVE_POLICY_BASELINE_VARIANT = "policy_block_bull_hold_0_cap_0.62"
 LIVE_CANDIDATE_POLICY_PATH = "experiments/live_candidate_policy.json"
 EXECUTION_COST_SENSITIVITY_PATH = "experiments/execution_cost_sensitivity.csv"
+TEMPORAL_STABILITY_PATH = "experiments/temporal_stability_diagnostics.csv"
 PROMOTION_MIN_RETURN_PCT = 10.0
 PROMOTION_MIN_PROFIT_FACTOR = 1.15
 
@@ -584,6 +585,184 @@ def log_execution_cost_sensitivity(
     out.to_csv(log_path, mode="a", header=not file_exists, index=False)
 
 
+def make_temporal_stability_df(rows: list) -> pd.DataFrame:
+    if not rows:
+        return pd.DataFrame()
+    df = pd.DataFrame(rows)
+    return df.sort_values(["variant", "segment_id"], ascending=[True, True]).reset_index(drop=True)
+
+
+def summarize_temporal_stability(stability_df: pd.DataFrame) -> dict:
+    if stability_df.empty:
+        return {
+            "available": False,
+            "segment_count": 0,
+            "positive_segment_share": float("nan"),
+            "non_negative_segment_share": float("nan"),
+            "segments_with_trades": 0,
+            "worst_segment_return_pct": float("nan"),
+            "worst_segment_drawdown_pct": float("nan"),
+            "median_segment_return_pct": float("nan"),
+        }
+
+    return {
+        "available": True,
+        "segment_count": int(len(stability_df)),
+        "positive_segment_share": float((stability_df["return_pct"] > 0.0).mean()),
+        "non_negative_segment_share": float((stability_df["return_pct"] >= 0.0).mean()),
+        "segments_with_trades": int((stability_df["trades"] > 0).sum()),
+        "worst_segment_return_pct": float(stability_df["return_pct"].min()),
+        "worst_segment_drawdown_pct": float(stability_df["max_drawdown_pct"].min()),
+        "median_segment_return_pct": float(stability_df["return_pct"].median()),
+    }
+
+
+def print_temporal_stability(stability_df: pd.DataFrame) -> None:
+    print("\n=== TEMPORAL STABILITY ===")
+    if stability_df.empty:
+        print("No temporal stability rows.")
+        print("==========================\n")
+        return
+
+    for variant, group in stability_df.groupby("variant", sort=False):
+        print(f"variant={variant}")
+        for _, row in group.iterrows():
+            print(
+                f"seg={int(row['segment_id'])} | "
+                f"{row['segment_start']} -> {row['segment_end']} | "
+                f"ret={row['return_pct']:>7.2f}% | "
+                f"pf={row['profit_factor']:.3f} | "
+                f"dd={row['max_drawdown_pct']:>7.2f}% | "
+                f"trades={int(row['trades']):>4d} | "
+                f"trades/yr={row['trades_per_year']:>6.1f}"
+            )
+
+        summary = summarize_temporal_stability(group)
+        print(
+            "summary="
+            f"positive_share={summary['positive_segment_share']:.2f} | "
+            f"non_negative_share={summary['non_negative_segment_share']:.2f} | "
+            f"worst_seg_ret={summary['worst_segment_return_pct']:.2f}% | "
+            f"worst_seg_dd={summary['worst_segment_drawdown_pct']:.2f}%"
+        )
+    print("==========================\n")
+
+
+def log_temporal_stability_diags(
+    stability_df: pd.DataFrame,
+    run_id: str,
+    git_commit: str,
+    data_source: str,
+    symbol: str,
+    interval: str,
+    horizon_bars: int,
+    threshold: float,
+    log_path: str = TEMPORAL_STABILITY_PATH,
+) -> None:
+    if stability_df.empty:
+        return
+
+    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    fieldnames = [
+        "run_id",
+        "timestamp",
+        "git_commit",
+        "data_source",
+        "symbol",
+        "interval",
+        "horizon_bars",
+        "threshold",
+        "variant",
+        "strategy_name",
+        "segment_id",
+        "segment_start",
+        "segment_end",
+        "segment_rows",
+        "return_pct",
+        "max_drawdown_pct",
+        "sharpe",
+        "profit_factor",
+        "trades",
+        "commissions_paid",
+        "commission_per_trade",
+        "net_pnl_total",
+        "net_pnl_per_trade",
+        "fee_drag_return_pct",
+        "pre_fee_return_pct_est",
+        "pre_fee_pnl_per_trade_est",
+        "avg_trade_duration_hours",
+        "trades_per_year",
+    ]
+
+    out = stability_df.copy()
+    out["run_id"] = run_id
+    out["timestamp"] = datetime.utcnow().isoformat()
+    out["git_commit"] = git_commit
+    out["data_source"] = data_source
+    out["symbol"] = symbol
+    out["interval"] = interval
+    out["horizon_bars"] = horizon_bars
+    out["threshold"] = threshold
+    out = out[fieldnames]
+
+    if os.path.exists(log_path) and os.path.getsize(log_path) > 0:
+        try:
+            existing = pd.read_csv(log_path, nrows=1)
+            if list(existing.columns) != fieldnames:
+                print("⚠️ Temporal stability schema mismatch -> resetting stability log")
+                os.remove(log_path)
+        except Exception:
+            print("⚠️ Corrupt temporal stability CSV -> resetting")
+            os.remove(log_path)
+
+    file_exists = os.path.isfile(log_path) and os.path.getsize(log_path) > 0
+    out.to_csv(log_path, mode="a", header=not file_exists, index=False)
+
+
+def evaluate_temporal_stability(
+    merged: pd.DataFrame,
+    strategy_cls,
+    strategy_name: str,
+    variant: str,
+    params: dict,
+    commission: float,
+    segment_count: int = 6,
+) -> pd.DataFrame:
+    if merged.empty or segment_count <= 0:
+        return pd.DataFrame()
+
+    total_rows = len(merged)
+    segment_size = total_rows // segment_count
+    if segment_size < 500:
+        return pd.DataFrame()
+
+    rows = []
+    for seg_idx in range(segment_count):
+        start = seg_idx * segment_size
+        end = total_rows if seg_idx == segment_count - 1 else (seg_idx + 1) * segment_size
+        seg = merged.iloc[start:end].copy()
+        if len(seg) < 500:
+            continue
+
+        bt = Backtest(
+            seg,
+            strategy_cls,
+            cash=100_000,
+            commission=commission,
+            exclusive_orders=True,
+            finalize_trades=True,
+        )
+        stats = bt.run(**params)
+        row = summarize_bt_stats(variant, strategy_name, stats, params)
+        row["segment_id"] = int(seg_idx + 1)
+        row["segment_start"] = str(seg.index.min())
+        row["segment_end"] = str(seg.index.max())
+        row["segment_rows"] = int(len(seg))
+        rows.append(row)
+
+    return make_temporal_stability_df(rows)
+
+
 def write_live_candidate_policy(
     policy_df: pd.DataFrame,
     run_id: str,
@@ -594,6 +773,7 @@ def write_live_candidate_policy(
     horizon_bars: int,
     threshold: float,
     cost_sensitivity_df: pd.DataFrame = None,
+    temporal_stability_df: pd.DataFrame = None,
     output_path: str = LIVE_CANDIDATE_POLICY_PATH,
 ) -> None:
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
@@ -618,6 +798,7 @@ def write_live_candidate_policy(
         "current_live_candidate": None,
         "promotion_evidence": None,
         "execution_cost_resilience": None,
+        "temporal_stability": None,
     }
 
     if not policy_df.empty:
@@ -739,6 +920,33 @@ def write_live_candidate_policy(
                     ]
                 ].to_dict("records"),
             }
+
+    if temporal_stability_df is not None and not temporal_stability_df.empty:
+        candidate_stability_df = temporal_stability_df.copy()
+        if current_variant and "variant" in candidate_stability_df.columns:
+            candidate_stability_df = candidate_stability_df[
+                candidate_stability_df["variant"] == current_variant
+            ].copy()
+
+        summary = summarize_temporal_stability(candidate_stability_df)
+        payload["temporal_stability"] = {
+            **summary,
+            "tested_variant": current_variant,
+            "segments": candidate_stability_df[
+                [
+                    "segment_id",
+                    "segment_start",
+                    "segment_end",
+                    "segment_rows",
+                    "return_pct",
+                    "profit_factor",
+                    "max_drawdown_pct",
+                    "trades",
+                    "trades_per_year",
+                    "avg_trade_duration_hours",
+                ]
+            ].to_dict("records") if not candidate_stability_df.empty else [],
+        }
 
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, sort_keys=True)
@@ -1931,6 +2139,7 @@ def run(
     print_trade_economics_summary(policy_rows)
 
     cost_sensitivity_df = pd.DataFrame()
+    temporal_stability_df = pd.DataFrame()
     variants_for_cost = [ACTIVE_POLICY_BASELINE_VARIANT]
     recommended_rows = policy_df[policy_df["is_recommended_candidate"]] if not policy_df.empty else pd.DataFrame()
     if not recommended_rows.empty:
@@ -1969,6 +2178,27 @@ def run(
     if cost_rows:
         cost_sensitivity_df = make_execution_cost_sensitivity_df(cost_rows)
         print_execution_cost_sensitivity(cost_sensitivity_df)
+
+    stability_rows = []
+    for variant in variants_for_cost:
+        stability_cfg = policy_run_lookup.get(variant)
+        if stability_cfg is None:
+            continue
+        stability_variant_df = evaluate_temporal_stability(
+            merged=merged,
+            strategy_cls=stability_cfg["strategy_cls"],
+            strategy_name=stability_cfg["strategy_name"],
+            variant=variant,
+            params=stability_cfg["params"],
+            commission=commission,
+            segment_count=6,
+        )
+        if not stability_variant_df.empty:
+            stability_rows.extend(stability_variant_df.to_dict("records"))
+
+    if stability_rows:
+        temporal_stability_df = make_temporal_stability_df(stability_rows)
+        print_temporal_stability(temporal_stability_df)
 
     # choose one canonical variant for logging + plotting
     # active deployment candidate: short-only execution aligned to downside label
@@ -2157,6 +2387,18 @@ def run(
     )
     print(f"Execution cost sensitivity logged -> {EXECUTION_COST_SENSITIVITY_PATH}")
 
+    log_temporal_stability_diags(
+        temporal_stability_df,
+        run_id=run_id,
+        git_commit=git_commit,
+        data_source=data_source,
+        symbol=symbol,
+        interval=interval,
+        horizon_bars=horizon_bars,
+        threshold=label_threshold,
+    )
+    print(f"Temporal stability diagnostics logged -> {TEMPORAL_STABILITY_PATH}")
+
     write_live_candidate_policy(
         policy_df,
         run_id=run_id,
@@ -2167,6 +2409,7 @@ def run(
         horizon_bars=horizon_bars,
         threshold=label_threshold,
         cost_sensitivity_df=cost_sensitivity_df,
+        temporal_stability_df=temporal_stability_df,
     )
     print(f"Live candidate policy written -> {LIVE_CANDIDATE_POLICY_PATH}")
     print(f"Live strategy manifest written -> {LIVE_STRATEGY_MANIFEST_PATH}")

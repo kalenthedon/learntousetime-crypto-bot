@@ -15,6 +15,8 @@ DEPLOYMENT_MIN_AVG_HOLD_HOURS = 6.0
 DEPLOYMENT_MIN_PROFIT_FACTOR = 1.05
 DEPLOYMENT_MIN_RETURN_PCT = 0.0
 DEPLOYMENT_MIN_MAX_DRAWDOWN_PCT = -25.0
+DEPLOYMENT_MIN_NON_NEGATIVE_SEGMENT_SHARE = 2.0 / 3.0
+DEPLOYMENT_MIN_WORST_SEGMENT_RETURN_PCT = -10.0
 
 
 def _require(payload: dict, key: str):
@@ -38,6 +40,7 @@ def evaluate_deployment_readiness(
     metrics: dict,
     promotion_gate_passed: bool,
     cost_resilience: dict = None,
+    temporal_stability: dict = None,
 ) -> dict:
     blockers = []
 
@@ -75,6 +78,21 @@ def evaluate_deployment_readiness(
         )
     if cost_resilience is not None and not bool(cost_resilience.get("passes", False)):
         blockers.append("execution cost resilience failed")
+    if temporal_stability is None or not bool(temporal_stability.get("available", False)):
+        blockers.append("temporal stability unavailable")
+    else:
+        non_negative_segment_share = float(temporal_stability.get("non_negative_segment_share", float("nan")))
+        worst_segment_return_pct = float(temporal_stability.get("worst_segment_return_pct", float("nan")))
+        if non_negative_segment_share < DEPLOYMENT_MIN_NON_NEGATIVE_SEGMENT_SHARE:
+            blockers.append(
+                "non_negative_segment_share "
+                f"{non_negative_segment_share:.2f} < {DEPLOYMENT_MIN_NON_NEGATIVE_SEGMENT_SHARE:.2f}"
+            )
+        if worst_segment_return_pct < DEPLOYMENT_MIN_WORST_SEGMENT_RETURN_PCT:
+            blockers.append(
+                "worst_segment_return_pct "
+                f"{worst_segment_return_pct:.2f} < {DEPLOYMENT_MIN_WORST_SEGMENT_RETURN_PCT:.2f}"
+            )
 
     return {
         "trade_enabled": not blockers,
@@ -90,6 +108,8 @@ def evaluate_deployment_readiness(
             "min_profit_factor": DEPLOYMENT_MIN_PROFIT_FACTOR,
             "min_return_pct": DEPLOYMENT_MIN_RETURN_PCT,
             "min_max_drawdown_pct": DEPLOYMENT_MIN_MAX_DRAWDOWN_PCT,
+            "min_non_negative_segment_share": DEPLOYMENT_MIN_NON_NEGATIVE_SEGMENT_SHARE,
+            "min_worst_segment_return_pct": DEPLOYMENT_MIN_WORST_SEGMENT_RETURN_PCT,
         },
     }
 
@@ -113,6 +133,7 @@ def build_live_strategy_manifest(live_policy: dict) -> dict:
         metrics=metrics,
         promotion_gate_passed=bool(live_policy.get("promotion_gate_has_recommendation", False)),
         cost_resilience=live_policy.get("execution_cost_resilience"),
+        temporal_stability=live_policy.get("temporal_stability"),
     )
 
     manifest = {
@@ -166,6 +187,7 @@ def build_live_strategy_manifest(live_policy: dict) -> dict:
         "deployment_blockers": list(readiness["deployment_blockers"]),
         "deployment_requirements": dict(readiness["deployment_requirements"]),
         "execution_cost_resilience": live_policy.get("execution_cost_resilience"),
+        "temporal_stability": live_policy.get("temporal_stability"),
     }
 
     validate_live_strategy_manifest(manifest)
@@ -185,6 +207,7 @@ def validate_live_strategy_manifest(manifest: dict) -> dict:
     _require(manifest, "deployment_blockers")
     _require(manifest, "deployment_requirements")
     _require(manifest, "execution_cost_resilience")
+    _require(manifest, "temporal_stability")
 
     return manifest
 
