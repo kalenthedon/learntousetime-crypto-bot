@@ -1,6 +1,7 @@
 pandas
 numpy
 requests
+hyperliquid-python-sdk
 scikit-learn
 ta
 backtesting

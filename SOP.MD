@@ -13,6 +13,10 @@ Current operating rule:
 - ETH on Binance Futures is the only approved live candidate.
 - LTC on Binance Futures is the best separate-bot research candidate, but it is not approved yet.
 
+Execution venue note:
+- the approved ETH strategy is still validated on Binance Futures data
+- Hyperliquid can now be used as the paper-execution venue, but that is currently a signal-on-Binance / execute-on-Hyperliquid setup
+
 ## Current Strategy In Plain English
 
 The approved ETH bot is a short-term shorting bot.
@@ -97,6 +101,14 @@ Open a new VS Code terminal, then use:
   - inspect completed paper trades
 - `ktd-paper-state`
   - inspect current paper position/equity state
+- `ktd-hl-testnet-once`
+  - run one Hyperliquid testnet execution cycle for the approved bot
+- `ktd-hl-testnet-daemon`
+  - keep Hyperliquid testnet execution running continuously
+- `ktd-hl-testnet-check`
+  - readable Hyperliquid testnet status report
+- `ktd-hl-testnet-check-json`
+  - machine-readable Hyperliquid testnet status
 
 ## Restarting VS Code
 
@@ -130,6 +142,18 @@ Paper-trading files:
 - state: [paper_runtime_state.json](/Users/kalenthedon/KalenTheDon/deployment/paper_runtime_state.json)
 - signal log: [paper_signal_log.csv](/Users/kalenthedon/KalenTheDon/deployment/paper_signal_log.csv)
 - trade log: [paper_trade_log.csv](/Users/kalenthedon/KalenTheDon/deployment/paper_trade_log.csv)
+
+Hyperliquid testnet execution is implemented in:
+- [hyperliquid_testnet.py](/Users/kalenthedon/KalenTheDon/src/deployment/hyperliquid_testnet.py)
+- [hyperliquid_testnet_runner.py](/Users/kalenthedon/KalenTheDon/src/deployment/hyperliquid_testnet_runner.py)
+- [hyperliquid_testnet_daemon.py](/Users/kalenthedon/KalenTheDon/src/deployment/hyperliquid_testnet_daemon.py)
+- [hyperliquid_testnet_status.py](/Users/kalenthedon/KalenTheDon/src/deployment/hyperliquid_testnet_status.py)
+
+Hyperliquid testnet files:
+- env template: [hyperliquid_testnet.env.example](/Users/kalenthedon/KalenTheDon/deployment/hyperliquid_testnet.env.example)
+- state: [hyperliquid_testnet_state.json](/Users/kalenthedon/KalenTheDon/deployment/hyperliquid_testnet_state.json)
+- signal log: [hyperliquid_testnet_signal_log.csv](/Users/kalenthedon/KalenTheDon/deployment/hyperliquid_testnet_signal_log.csv)
+- order log: [hyperliquid_testnet_order_log.csv](/Users/kalenthedon/KalenTheDon/deployment/hyperliquid_testnet_order_log.csv)
 
 ### What `ktd-paper-once` Does
 
@@ -259,6 +283,49 @@ If your PC is off:
 - local cron will not run
 - true always-on trading requires a separate machine that stays on, such as a VPS, cloud VM, or dedicated server
 - local paper trading is fine for now, but live money should not depend on your laptop staying awake
+
+## Hyperliquid Testnet Setup
+
+Use this when you want exchange-level paper execution instead of local simulated fills.
+
+1. Create a Hyperliquid testnet wallet or API wallet.
+2. Fund it with the official testnet faucet.
+3. Copy [hyperliquid_testnet.env.example](/Users/kalenthedon/KalenTheDon/deployment/hyperliquid_testnet.env.example) to `deployment/hyperliquid_testnet.env`.
+4. Export the variables into your shell:
+
+```bash
+set -a
+source deployment/hyperliquid_testnet.env
+set +a
+```
+
+5. Run one cycle:
+
+```bash
+ktd-hl-testnet-once
+```
+
+6. Check status:
+
+```bash
+ktd-hl-testnet-check
+```
+
+Practical note:
+- this tests the real exchange order/account flow
+- it does not mean the strategy itself is now validated on Hyperliquid history
+- current validation still comes from Binance ETH 1h
+
+## VPS Path
+
+Server-ready files now exist:
+- service: [ktd-hyperliquid-testnet.service](/Users/kalenthedon/KalenTheDon/ops/systemd/ktd-hyperliquid-testnet.service)
+- timer: [ktd-hyperliquid-testnet.timer](/Users/kalenthedon/KalenTheDon/ops/systemd/ktd-hyperliquid-testnet.timer)
+- guide: [README.md](/Users/kalenthedon/KalenTheDon/ops/vps/README.md)
+
+The intended next hosting model is:
+- keep research local
+- run Hyperliquid testnet execution from a VPS using the systemd timer
 
 ## Current Recommendation
 

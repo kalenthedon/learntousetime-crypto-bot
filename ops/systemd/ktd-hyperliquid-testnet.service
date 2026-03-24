@@ -1,0 +1,15 @@
+[Unit]
+Description=KalenTheDon Hyperliquid Testnet Strategy Cycle
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/KalenTheDon
+EnvironmentFile=/etc/ktd/hyperliquid-testnet.env
+ExecStart=/opt/KalenTheDon/.venv/bin/python /opt/KalenTheDon/src/deployment/hyperliquid_testnet_runner.py --slippage-bps 10.0
+StandardOutput=append:/opt/KalenTheDon/deployment/hyperliquid_testnet_runner.log
+StandardError=append:/opt/KalenTheDon/deployment/hyperliquid_testnet_runner.log
+
+[Install]
+WantedBy=multi-user.target

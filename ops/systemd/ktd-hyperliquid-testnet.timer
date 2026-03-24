@@ -1,0 +1,12 @@
+[Unit]
+Description=Run KalenTheDon Hyperliquid Testnet Strategy Every Hour
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+AccuracySec=1min
+RandomizedDelaySec=300
+Unit=ktd-hyperliquid-testnet.service
+
+[Install]
+WantedBy=timers.target

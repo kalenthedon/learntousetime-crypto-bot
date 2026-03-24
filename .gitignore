@@ -12,6 +12,11 @@ deployment/paper_runtime_state.json
 deployment/paper_signal_log.csv
 deployment/paper_trade_log.csv
 deployment/paper_trade_runner.log
+deployment/hyperliquid_testnet_state.json
+deployment/hyperliquid_testnet_signal_log.csv
+deployment/hyperliquid_testnet_order_log.csv
+deployment/hyperliquid_testnet_runner.log
+deployment/hyperliquid_testnet.env
 
 # OS
 .DS_Store

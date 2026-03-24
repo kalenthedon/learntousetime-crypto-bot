@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import json
+import math
+import os
+from pathlib import Path
+import sys
+
+if __package__ is None or __package__ == "":
+    sys.path.append(str(Path(__file__).resolve().parents[2]))
+
+import eth_account
+from hyperliquid.exchange import Exchange
+from hyperliquid.info import Info
+from hyperliquid.utils import constants
+
+
+HYPERLIQUID_TESTNET_SECRET_KEY_ENV = "HYPERLIQUID_TESTNET_SECRET_KEY"
+HYPERLIQUID_TESTNET_ACCOUNT_ADDRESS_ENV = "HYPERLIQUID_TESTNET_ACCOUNT_ADDRESS"
+HYPERLIQUID_TESTNET_VAULT_ADDRESS_ENV = "HYPERLIQUID_TESTNET_VAULT_ADDRESS"
+EMPTY_SPOT_META = {"universe": [], "tokens": []}
+
+
+def require_env(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Missing required environment variable: {name}")
+    return value
+
+
+def load_testnet_credentials() -> dict:
+    return {
+        "secret_key": require_env(HYPERLIQUID_TESTNET_SECRET_KEY_ENV),
+        "account_address": require_env(HYPERLIQUID_TESTNET_ACCOUNT_ADDRESS_ENV),
+        "vault_address": os.getenv(HYPERLIQUID_TESTNET_VAULT_ADDRESS_ENV, "").strip() or None,
+    }
+
+
+def make_testnet_info(timeout: float | None = 30.0) -> Info:
+    # The SDK's default testnet constructor path can choke on spot metadata.
+    # We only need perp markets for this bot, so force a perp-only view.
+    return Info(constants.TESTNET_API_URL, skip_ws=True, spot_meta=EMPTY_SPOT_META, timeout=timeout)
+
+
+def make_testnet_exchange(timeout: float | None = 30.0) -> tuple[Exchange, Info, dict]:
+    creds = load_testnet_credentials()
+    wallet = eth_account.Account.from_key(creds["secret_key"])
+    info = make_testnet_info(timeout=timeout)
+    exchange = Exchange(
+        wallet=wallet,
+        base_url=constants.TESTNET_API_URL,
+        account_address=creds["account_address"],
+        vault_address=creds["vault_address"],
+        spot_meta=EMPTY_SPOT_META,
+        timeout=timeout,
+    )
+    return exchange, info, creds
+
+
+def round_size_for_symbol(info: Info, symbol: str, size: float) -> float:
+    asset = info.coin_to_asset[symbol]
+    decimals = int(info.asset_to_sz_decimals[asset])
+    factor = 10 ** decimals
+    return math.floor(float(size) * factor) / factor
+
+
+def fetch_account_snapshot(info: Info, account_address: str) -> dict:
+    user_state = info.user_state(account_address)
+    margin = user_state.get("marginSummary") or {}
+    return {
+        "account_value_usd": float(margin.get("accountValue", 0.0)),
+        "total_margin_used_usd": float(margin.get("totalMarginUsed", 0.0)),
+        "withdrawable_usd": float(user_state.get("withdrawable", 0.0)),
+        "raw": user_state,
+    }
+
+
+def fetch_position_snapshot(info: Info, account_address: str, symbol: str) -> dict:
+    user_state = info.user_state(account_address)
+    for wrapped in user_state.get("assetPositions", []):
+        position = wrapped.get("position") or {}
+        if str(position.get("coin", "")).upper() != str(symbol).upper():
+            continue
+        size = float(position.get("szi", 0.0))
+        entry_px = position.get("entryPx")
+        return {
+            "coin": symbol,
+            "size": size,
+            "in_short_position": size < 0,
+            "entry_price": float(entry_px) if entry_px not in (None, "") else None,
+            "position_value_usd": float(position.get("positionValue", 0.0)),
+            "unrealized_pnl_usd": float(position.get("unrealizedPnl", 0.0)),
+            "margin_used_usd": float(position.get("marginUsed", 0.0)),
+            "raw": wrapped,
+        }
+    return {
+        "coin": symbol,
+        "size": 0.0,
+        "in_short_position": False,
+        "entry_price": None,
+        "position_value_usd": 0.0,
+        "unrealized_pnl_usd": 0.0,
+        "margin_used_usd": 0.0,
+        "raw": None,
+    }
+
+
+def current_mid_price(info: Info, symbol: str) -> float:
+    mids = info.all_mids()
+    if symbol not in mids:
+        raise RuntimeError(f"Hyperliquid testnet does not have mid price for symbol: {symbol}")
+    return float(mids[symbol])
+
+
+def calculate_order_size(info: Info, symbol: str, notional_usd: float) -> tuple[float, float]:
+    mid = current_mid_price(info, symbol)
+    size = round_size_for_symbol(info, symbol, float(notional_usd) / mid)
+    if size <= 0:
+        raise RuntimeError(f"Calculated size is zero for {symbol} at notional {notional_usd}")
+    return size, mid
+
+
+def submit_short_entry(exchange: Exchange, info: Info, symbol: str, notional_usd: float, slippage_bps: float) -> dict:
+    size, mid = calculate_order_size(info, symbol, notional_usd)
+    response = exchange.market_open(symbol, is_buy=False, sz=size, slippage=float(slippage_bps) / 10_000.0)
+    return {
+        "symbol": symbol,
+        "requested_notional_usd": float(notional_usd),
+        "requested_size": size,
+        "mid_price": mid,
+        "slippage_bps": float(slippage_bps),
+        "response": response,
+    }
+
+
+def submit_short_exit(exchange: Exchange, symbol: str, slippage_bps: float) -> dict:
+    response = exchange.market_close(symbol, slippage=float(slippage_bps) / 10_000.0)
+    return {
+        "symbol": symbol,
+        "slippage_bps": float(slippage_bps),
+        "response": response,
+    }
+
+
+def dump_json_compact(payload: dict) -> str:
+    return json.dumps(payload, sort_keys=True, default=str)
