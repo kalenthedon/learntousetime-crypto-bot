@@ -990,8 +990,13 @@ def make_cross_market_table(cross_market: pd.DataFrame):
         table.add_row("missing", "-", "-", "-", "-", "-", "-", "-", "-", "-")
         return table
 
-    latest_run_id = str(cross_market["run_id"].iloc[-1])
-    latest = cross_market[cross_market["run_id"].astype(str) == latest_run_id].copy()
+    latest = cross_market.copy()
+    sort_cols = [c for c in ["timestamp", "run_id"] if c in latest.columns]
+    if sort_cols:
+        latest = latest.sort_values(sort_cols)
+    group_cols = [c for c in ["symbol", "data_source", "interval", "lookback_weeks"] if c in latest.columns]
+    if group_cols:
+        latest = latest.groupby(group_cols, as_index=False, sort=False).tail(1)
     latest = latest.sort_values(["symbol", "data_source"], ascending=[True, True])
 
     for _, row in latest.iterrows():
