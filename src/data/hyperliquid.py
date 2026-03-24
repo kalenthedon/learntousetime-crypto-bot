@@ -6,6 +6,7 @@ import pandas as pd
 import requests
 
 HYPERLIQUID_URL = "https://api.hyperliquid.xyz/info"
+HYPERLIQUID_MAX_CANDLES_PER_REQUEST = 5000
 
 
 def _to_ms(dt: datetime) -> int:
@@ -124,6 +125,22 @@ def _is_cache_sufficient(df: pd.DataFrame, lookback_weeks: int, interval: str) -
     return covers_start and recent_enough_end
 
 
+def max_history_weeks(interval: str, max_candles: int = HYPERLIQUID_MAX_CANDLES_PER_REQUEST) -> float:
+    bar_delta = _interval_to_timedelta(interval)
+    return (bar_delta * (max_candles - 1)) / timedelta(weeks=1)
+
+
+def validate_history_request(interval: str, lookback_weeks: int) -> None:
+    supported_weeks = max_history_weeks(interval)
+    if lookback_weeks > supported_weeks:
+        raise RuntimeError(
+            "Hyperliquid candleSnapshot only provides the most recent "
+            f"{HYPERLIQUID_MAX_CANDLES_PER_REQUEST} candles. "
+            f"Requested {lookback_weeks}w of {interval}, but the practical maximum is about "
+            f"{supported_weeks:.2f}w. Deep history is not available from Hyperliquid candles."
+        )
+
+
 def fetch_history_paginated(
     symbol: str,
     interval: str,
@@ -132,6 +149,7 @@ def fetch_history_paginated(
     max_per_call: int = 5000,
     sleep_s: float = 0.25,
 ) -> pd.DataFrame:
+    validate_history_request(interval, lookback_weeks)
     bar_delta = _interval_to_timedelta(interval)
     end_dt = _floor_dt_to_interval(datetime.now(timezone.utc), interval)
     start_target = end_dt - timedelta(weeks=lookback_weeks)
@@ -202,6 +220,7 @@ def load_or_fetch(
     lookback_weeks: int,
     data_dir: str = "centralized_data",
 ) -> pd.DataFrame:
+    validate_history_request(interval, lookback_weeks)
     path = os.path.join(data_dir, f"{symbol}-{interval}-{lookback_weeks}w.csv")
 
     if os.path.exists(path):

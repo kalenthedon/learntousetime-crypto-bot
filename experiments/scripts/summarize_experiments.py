@@ -435,6 +435,37 @@ def make_run_table(row, title):
     return table
 
 
+def make_dashboard_freshness_table(exp, live_policy, live_manifest):
+    table = Table(
+        title="Dashboard Freshness",
+        title_style="bold cyan",
+        box=box.ROUNDED,
+        show_lines=True,
+        expand=True,
+    )
+
+    table.add_column("Field", style="bold white")
+    table.add_column("Value", style="white")
+
+    exp_run_id = str(exp.iloc[0].get("run_id", "missing")) if exp is not None and not exp.empty else "missing"
+    exp_commit = str(exp.iloc[0].get("git_commit", "missing"))[:12] if exp is not None and not exp.empty else "missing"
+    live_run_id = str((live_policy or {}).get("run_id", "missing"))
+    live_commit = str((live_policy or {}).get("git_commit", "missing"))[:12]
+    manifest_run_id = str((live_manifest or {}).get("run_id", "missing"))
+    manifest_commit = str((live_manifest or {}).get("git_commit", "missing"))[:12]
+
+    table.add_row("Latest Experiment Log Run", f"{exp_run_id} / {exp_commit}")
+    table.add_row("Live Candidate Artifact Run", f"{live_run_id} / {live_commit}")
+    table.add_row("Live Manifest Run", f"{manifest_run_id} / {manifest_commit}")
+
+    if exp_run_id == live_run_id and exp_commit == live_commit:
+        table.add_row("Status", "in sync")
+    else:
+        table.add_row("Status", "live artifacts and experiment log are from different runs")
+
+    return table
+
+
 def make_fold_summary_table(folds: pd.DataFrame):
     table = Table(
         title="Fold Diagnostics Summary",
@@ -1484,7 +1515,7 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
 
     <h1>📊 ML Trading Research Dashboard</h1>
 
-    {make_table("Latest Runs", latest)}
+    {make_table("Latest Experiment Log Runs", latest)}
     {make_live_candidate_html()}
     {make_live_manifest_html()}
     {make_policy_table("Execution Policy: Baseline", policy_baseline, "No baseline policy row")}
@@ -1562,6 +1593,7 @@ def main():
 
     console.print(Panel("[bold green]Experiment Research Dashboard[/bold green]", expand=False))
     console.print(make_research_focus_table(exp))
+    console.print(make_dashboard_freshness_table(exp, live_policy, live_manifest))
     console.print(make_live_candidate_table(live_policy))
     console.print(make_live_manifest_table(live_manifest))
     console.print(make_cross_market_table(cross_market))
