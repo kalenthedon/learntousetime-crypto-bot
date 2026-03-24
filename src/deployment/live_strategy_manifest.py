@@ -17,6 +17,9 @@ DEPLOYMENT_MIN_RETURN_PCT = 0.0
 DEPLOYMENT_MIN_MAX_DRAWDOWN_PCT = -25.0
 DEPLOYMENT_MIN_NON_NEGATIVE_SEGMENT_SHARE = 2.0 / 3.0
 DEPLOYMENT_MIN_WORST_SEGMENT_RETURN_PCT = -10.0
+DEPLOYMENT_REQUIRED_RECENT_WINDOWS = [26, 52]
+DEPLOYMENT_MIN_RECENT_WINDOW_RETURN_PCT = 0.0
+DEPLOYMENT_MIN_RECENT_WINDOW_PROFIT_FACTOR = 1.05
 
 
 def _require(payload: dict, key: str):
@@ -41,6 +44,7 @@ def evaluate_deployment_readiness(
     promotion_gate_passed: bool,
     cost_resilience: dict = None,
     temporal_stability: dict = None,
+    recent_window_robustness: dict = None,
 ) -> dict:
     blockers = []
 
@@ -93,6 +97,31 @@ def evaluate_deployment_readiness(
                 "worst_segment_return_pct "
                 f"{worst_segment_return_pct:.2f} < {DEPLOYMENT_MIN_WORST_SEGMENT_RETURN_PCT:.2f}"
             )
+    if recent_window_robustness is None or not bool(recent_window_robustness.get("available", False)):
+        blockers.append("recent window robustness unavailable")
+    else:
+        window_lookup = {
+            int(window.get("window_weeks")): window
+            for window in list(recent_window_robustness.get("windows", []))
+            if window.get("window_weeks") is not None
+        }
+        for required_window in DEPLOYMENT_REQUIRED_RECENT_WINDOWS:
+            if required_window not in window_lookup:
+                blockers.append(f"recent_window_{required_window}w unavailable")
+                continue
+            window = window_lookup[required_window]
+            window_return_pct = float(window.get("return_pct", float("nan")))
+            window_profit_factor = float(window.get("profit_factor", float("nan")))
+            if window_return_pct < DEPLOYMENT_MIN_RECENT_WINDOW_RETURN_PCT:
+                blockers.append(
+                    f"recent_window_{required_window}w_return_pct "
+                    f"{window_return_pct:.2f} < {DEPLOYMENT_MIN_RECENT_WINDOW_RETURN_PCT:.2f}"
+                )
+            if window_profit_factor < DEPLOYMENT_MIN_RECENT_WINDOW_PROFIT_FACTOR:
+                blockers.append(
+                    f"recent_window_{required_window}w_profit_factor "
+                    f"{window_profit_factor:.3f} < {DEPLOYMENT_MIN_RECENT_WINDOW_PROFIT_FACTOR:.3f}"
+                )
 
     return {
         "trade_enabled": not blockers,
@@ -110,6 +139,9 @@ def evaluate_deployment_readiness(
             "min_max_drawdown_pct": DEPLOYMENT_MIN_MAX_DRAWDOWN_PCT,
             "min_non_negative_segment_share": DEPLOYMENT_MIN_NON_NEGATIVE_SEGMENT_SHARE,
             "min_worst_segment_return_pct": DEPLOYMENT_MIN_WORST_SEGMENT_RETURN_PCT,
+            "required_recent_windows": list(DEPLOYMENT_REQUIRED_RECENT_WINDOWS),
+            "min_recent_window_return_pct": DEPLOYMENT_MIN_RECENT_WINDOW_RETURN_PCT,
+            "min_recent_window_profit_factor": DEPLOYMENT_MIN_RECENT_WINDOW_PROFIT_FACTOR,
         },
     }
 
@@ -134,6 +166,7 @@ def build_live_strategy_manifest(live_policy: dict) -> dict:
         promotion_gate_passed=bool(live_policy.get("promotion_gate_has_recommendation", False)),
         cost_resilience=live_policy.get("execution_cost_resilience"),
         temporal_stability=live_policy.get("temporal_stability"),
+        recent_window_robustness=live_policy.get("recent_window_robustness"),
     )
 
     manifest = {
@@ -189,6 +222,7 @@ def build_live_strategy_manifest(live_policy: dict) -> dict:
         "deployment_requirements": dict(readiness["deployment_requirements"]),
         "execution_cost_resilience": live_policy.get("execution_cost_resilience"),
         "temporal_stability": live_policy.get("temporal_stability"),
+        "recent_window_robustness": live_policy.get("recent_window_robustness"),
     }
 
     validate_live_strategy_manifest(manifest)
@@ -209,6 +243,7 @@ def validate_live_strategy_manifest(manifest: dict) -> dict:
     _require(manifest, "deployment_requirements")
     _require(manifest, "execution_cost_resilience")
     _require(manifest, "temporal_stability")
+    _require(manifest, "recent_window_robustness")
 
     return manifest
 

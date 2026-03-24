@@ -131,7 +131,7 @@
     "tested_variant": "policy_sideways_above_ema50_pvfloor_0p0025_vrmax_1p00_hold_6_band_0.49_0.70_exitbull"
   },
   "execution_side": "short",
-  "git_commit": "73f55b00efc28381c70febed618b5c52bf809363",
+  "git_commit": "9825735986719f7ae634a3214d0b636b546ba2d7",
   "horizon_bars": 8,
   "interval": "1h",
   "label_target": "downside",
@@ -144,6 +144,53 @@
     "trades_per_year_delta": -67.28465133279377
   },
   "promotion_gate_has_recommendation": true,
+  "recent_window_robustness": {
+    "available": true,
+    "min_window_profit_factor": 1.1302108327249334,
+    "min_window_return_pct": 3.756848720000024,
+    "non_negative_return_share": 1.0,
+    "pf_ge_1_share": 1.0,
+    "tested_variant": "policy_sideways_above_ema50_pvfloor_0p0025_vrmax_1p00_hold_6_band_0.49_0.70_exitbull",
+    "window_count": 3,
+    "windows": [
+      {
+        "avg_trade_duration_hours": 20.0,
+        "max_drawdown_pct": -12.030938638008381,
+        "profit_factor": 1.3526000597153498,
+        "return_pct": 4.818962549999997,
+        "trades": 18,
+        "trades_per_year": 72.24725274725274,
+        "window_end": "2026-03-18 22:00:00+00:00",
+        "window_rows": 2185,
+        "window_start": "2025-12-17 22:00:00+00:00",
+        "window_weeks": 13
+      },
+      {
+        "avg_trade_duration_hours": 15.0,
+        "max_drawdown_pct": -12.082690183350408,
+        "profit_factor": 1.6334774753409458,
+        "return_pct": 13.599942340000037,
+        "trades": 30,
+        "trades_per_year": 60.206043956043956,
+        "window_end": "2026-03-18 22:00:00+00:00",
+        "window_rows": 4369,
+        "window_start": "2025-09-17 22:00:00+00:00",
+        "window_weeks": 26
+      },
+      {
+        "avg_trade_duration_hours": 12.0,
+        "max_drawdown_pct": -13.221521246422574,
+        "profit_factor": 1.1302108327249334,
+        "return_pct": 3.756848720000024,
+        "trades": 48,
+        "trades_per_year": 48.16483516483516,
+        "window_end": "2026-03-18 22:00:00+00:00",
+        "window_rows": 8737,
+        "window_start": "2025-03-19 22:00:00+00:00",
+        "window_weeks": 52
+      }
+    ]
+  },
   "recommended_policy": {
     "is_current_policy_baseline": false,
     "is_recommended_candidate": true,
@@ -185,7 +232,7 @@
     "strategy_name": "MLSignalStrategyShort",
     "variant": "policy_sideways_above_ema50_pvfloor_0p0025_vrmax_1p00_hold_6_band_0.49_0.70_exitbull"
   },
-  "run_id": "20260324_164911",
+  "run_id": "20260324_174409",
   "symbol": "ETH",
   "temporal_stability": {
     "available": true,
@@ -273,5 +320,5 @@
     "worst_segment_return_pct": -9.705088839999982
   },
   "threshold": 0.004,
-  "timestamp": "2026-03-24T16:51:55.425442"
+  "timestamp": "2026-03-24T17:44:10.024076"
 }

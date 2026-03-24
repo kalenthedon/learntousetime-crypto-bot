@@ -35,6 +35,8 @@ ACTIVE_POLICY_BASELINE_VARIANT = "policy_block_bull_hold_0_cap_0.62"
 LIVE_CANDIDATE_POLICY_PATH = "experiments/live_candidate_policy.json"
 EXECUTION_COST_SENSITIVITY_PATH = "experiments/execution_cost_sensitivity.csv"
 TEMPORAL_STABILITY_PATH = "experiments/temporal_stability_diagnostics.csv"
+RECENT_WINDOW_DIAGNOSTICS_PATH = "experiments/recent_window_diagnostics.csv"
+RECENT_WINDOW_WEEKS = [13, 26, 52]
 PROMOTION_MIN_RETURN_PCT = 10.0
 PROMOTION_MIN_PROFIT_FACTOR = 1.15
 
@@ -604,6 +606,13 @@ def make_temporal_stability_df(rows: list) -> pd.DataFrame:
     return df.sort_values(["variant", "segment_id"], ascending=[True, True]).reset_index(drop=True)
 
 
+def make_recent_window_df(rows: list) -> pd.DataFrame:
+    if not rows:
+        return pd.DataFrame()
+    df = pd.DataFrame(rows)
+    return df.sort_values(["variant", "window_weeks"], ascending=[True, True]).reset_index(drop=True)
+
+
 def summarize_temporal_stability(stability_df: pd.DataFrame) -> dict:
     if stability_df.empty:
         return {
@@ -626,6 +635,43 @@ def summarize_temporal_stability(stability_df: pd.DataFrame) -> dict:
         "worst_segment_return_pct": float(stability_df["return_pct"].min()),
         "worst_segment_drawdown_pct": float(stability_df["max_drawdown_pct"].min()),
         "median_segment_return_pct": float(stability_df["return_pct"].median()),
+    }
+
+
+def summarize_recent_windows(recent_window_df: pd.DataFrame) -> dict:
+    if recent_window_df.empty:
+        return {
+            "available": False,
+            "window_count": 0,
+            "min_window_return_pct": float("nan"),
+            "min_window_profit_factor": float("nan"),
+            "non_negative_return_share": float("nan"),
+            "pf_ge_1_share": float("nan"),
+            "windows": [],
+        }
+
+    windows = recent_window_df.sort_values("window_weeks").copy()
+    return {
+        "available": True,
+        "window_count": int(len(windows)),
+        "min_window_return_pct": float(windows["return_pct"].min()),
+        "min_window_profit_factor": float(windows["profit_factor"].min()),
+        "non_negative_return_share": float((windows["return_pct"] >= 0.0).mean()),
+        "pf_ge_1_share": float((windows["profit_factor"] >= 1.0).mean()),
+        "windows": windows[
+            [
+                "window_weeks",
+                "window_start",
+                "window_end",
+                "window_rows",
+                "return_pct",
+                "profit_factor",
+                "max_drawdown_pct",
+                "trades",
+                "trades_per_year",
+                "avg_trade_duration_hours",
+            ]
+        ].to_dict("records"),
     }
 
 
@@ -658,6 +704,36 @@ def print_temporal_stability(stability_df: pd.DataFrame) -> None:
             f"worst_seg_dd={summary['worst_segment_drawdown_pct']:.2f}%"
         )
     print("==========================\n")
+
+
+def print_recent_windows(recent_window_df: pd.DataFrame) -> None:
+    print("\n=== RECENT WINDOW ROBUSTNESS ===")
+    if recent_window_df.empty:
+        print("No recent window rows.")
+        print("================================\n")
+        return
+
+    for variant, group in recent_window_df.groupby("variant", sort=False):
+        print(f"variant={variant}")
+        for _, row in group.iterrows():
+            print(
+                f"window={int(row['window_weeks']):>3d}w | "
+                f"{row['window_start']} -> {row['window_end']} | "
+                f"ret={row['return_pct']:>7.2f}% | "
+                f"pf={row['profit_factor']:.3f} | "
+                f"dd={row['max_drawdown_pct']:>7.2f}% | "
+                f"trades={int(row['trades']):>4d} | "
+                f"trades/yr={row['trades_per_year']:>6.1f}"
+            )
+
+        summary = summarize_recent_windows(group)
+        print(
+            "summary="
+            f"min_ret={summary['min_window_return_pct']:.2f}% | "
+            f"min_pf={summary['min_window_profit_factor']:.3f} | "
+            f"non_negative_share={summary['non_negative_return_share']:.2f}"
+        )
+    print("================================\n")
 
 
 def log_temporal_stability_diags(
@@ -731,6 +807,77 @@ def log_temporal_stability_diags(
     out.to_csv(log_path, mode="a", header=not file_exists, index=False)
 
 
+def log_recent_window_diags(
+    recent_window_df: pd.DataFrame,
+    run_id: str,
+    git_commit: str,
+    data_source: str,
+    symbol: str,
+    interval: str,
+    horizon_bars: int,
+    threshold: float,
+    log_path: str = RECENT_WINDOW_DIAGNOSTICS_PATH,
+) -> None:
+    if recent_window_df.empty:
+        return
+
+    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    fieldnames = [
+        "run_id",
+        "timestamp",
+        "git_commit",
+        "data_source",
+        "symbol",
+        "interval",
+        "horizon_bars",
+        "threshold",
+        "variant",
+        "strategy_name",
+        "window_weeks",
+        "window_start",
+        "window_end",
+        "window_rows",
+        "return_pct",
+        "max_drawdown_pct",
+        "sharpe",
+        "profit_factor",
+        "trades",
+        "commissions_paid",
+        "commission_per_trade",
+        "net_pnl_total",
+        "net_pnl_per_trade",
+        "fee_drag_return_pct",
+        "pre_fee_return_pct_est",
+        "pre_fee_pnl_per_trade_est",
+        "avg_trade_duration_hours",
+        "trades_per_year",
+    ]
+
+    out = recent_window_df.copy()
+    out["run_id"] = run_id
+    out["timestamp"] = datetime.utcnow().isoformat()
+    out["git_commit"] = git_commit
+    out["data_source"] = data_source
+    out["symbol"] = symbol
+    out["interval"] = interval
+    out["horizon_bars"] = horizon_bars
+    out["threshold"] = threshold
+    out = out[fieldnames]
+
+    if os.path.exists(log_path) and os.path.getsize(log_path) > 0:
+        try:
+            existing = pd.read_csv(log_path, nrows=1)
+            if list(existing.columns) != fieldnames:
+                print("⚠️ Recent window schema mismatch -> resetting recent window log")
+                os.remove(log_path)
+        except Exception:
+            print("⚠️ Corrupt recent window CSV -> resetting")
+            os.remove(log_path)
+
+    file_exists = os.path.isfile(log_path) and os.path.getsize(log_path) > 0
+    out.to_csv(log_path, mode="a", header=not file_exists, index=False)
+
+
 def evaluate_temporal_stability(
     merged: pd.DataFrame,
     strategy_cls,
@@ -775,6 +922,49 @@ def evaluate_temporal_stability(
     return make_temporal_stability_df(rows)
 
 
+def evaluate_recent_windows(
+    merged: pd.DataFrame,
+    strategy_cls,
+    strategy_name: str,
+    variant: str,
+    params: dict,
+    commission: float,
+    trailing_weeks: list[int] = None,
+) -> pd.DataFrame:
+    if merged.empty:
+        return pd.DataFrame()
+
+    trailing_weeks = trailing_weeks or RECENT_WINDOW_WEEKS
+    if not trailing_weeks:
+        return pd.DataFrame()
+
+    rows = []
+    max_index = merged.index.max()
+    for weeks in trailing_weeks:
+        window_start = max_index - pd.Timedelta(weeks=int(weeks))
+        window_df = merged.loc[merged.index >= window_start].copy()
+        if len(window_df) < 500:
+            continue
+
+        bt = Backtest(
+            window_df,
+            strategy_cls,
+            cash=100_000,
+            commission=commission,
+            exclusive_orders=True,
+            finalize_trades=True,
+        )
+        stats = bt.run(**params)
+        row = summarize_bt_stats(variant, strategy_name, stats, params)
+        row["window_weeks"] = int(weeks)
+        row["window_start"] = str(window_df.index.min())
+        row["window_end"] = str(window_df.index.max())
+        row["window_rows"] = int(len(window_df))
+        rows.append(row)
+
+    return make_recent_window_df(rows)
+
+
 def write_live_candidate_policy(
     policy_df: pd.DataFrame,
     run_id: str,
@@ -786,6 +976,7 @@ def write_live_candidate_policy(
     threshold: float,
     cost_sensitivity_df: pd.DataFrame = None,
     temporal_stability_df: pd.DataFrame = None,
+    recent_window_df: pd.DataFrame = None,
     output_path: str = LIVE_CANDIDATE_POLICY_PATH,
 ) -> None:
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
@@ -811,6 +1002,7 @@ def write_live_candidate_policy(
         "promotion_evidence": None,
         "execution_cost_resilience": None,
         "temporal_stability": None,
+        "recent_window_robustness": None,
     }
 
     if not policy_df.empty:
@@ -959,6 +1151,16 @@ def write_live_candidate_policy(
                     "avg_trade_duration_hours",
                 ]
             ].to_dict("records") if not candidate_stability_df.empty else [],
+        }
+
+    if recent_window_df is not None and not recent_window_df.empty:
+        candidate_recent_df = recent_window_df.copy()
+        if current_variant and "variant" in candidate_recent_df.columns:
+            candidate_recent_df = candidate_recent_df[candidate_recent_df["variant"] == current_variant].copy()
+        summary = summarize_recent_windows(candidate_recent_df)
+        payload["recent_window_robustness"] = {
+            **summary,
+            "tested_variant": current_variant,
         }
 
     with open(output_path, "w", encoding="utf-8") as f:
@@ -2192,6 +2394,7 @@ def run(
 
     cost_sensitivity_df = pd.DataFrame()
     temporal_stability_df = pd.DataFrame()
+    recent_window_df = pd.DataFrame()
     variants_for_cost = [ACTIVE_POLICY_BASELINE_VARIANT]
     recommended_rows = policy_df[policy_df["is_recommended_candidate"]] if not policy_df.empty else pd.DataFrame()
     if not recommended_rows.empty:
@@ -2251,6 +2454,27 @@ def run(
     if stability_rows:
         temporal_stability_df = make_temporal_stability_df(stability_rows)
         print_temporal_stability(temporal_stability_df)
+
+    recent_window_rows = []
+    for variant in variants_for_cost:
+        recent_cfg = policy_run_lookup.get(variant)
+        if recent_cfg is None:
+            continue
+        recent_variant_df = evaluate_recent_windows(
+            merged=merged,
+            strategy_cls=recent_cfg["strategy_cls"],
+            strategy_name=recent_cfg["strategy_name"],
+            variant=variant,
+            params=recent_cfg["params"],
+            commission=commission,
+            trailing_weeks=RECENT_WINDOW_WEEKS,
+        )
+        if not recent_variant_df.empty:
+            recent_window_rows.extend(recent_variant_df.to_dict("records"))
+
+    if recent_window_rows:
+        recent_window_df = make_recent_window_df(recent_window_rows)
+        print_recent_windows(recent_window_df)
 
     # choose one canonical variant for logging + plotting
     # active deployment candidate: short-only execution aligned to downside label
@@ -2453,6 +2677,18 @@ def run(
     )
     print(f"Temporal stability diagnostics logged -> {TEMPORAL_STABILITY_PATH}")
 
+    log_recent_window_diags(
+        recent_window_df,
+        run_id=run_id,
+        git_commit=git_commit,
+        data_source=data_source,
+        symbol=symbol,
+        interval=interval,
+        horizon_bars=horizon_bars,
+        threshold=label_threshold,
+    )
+    print(f"Recent window diagnostics logged -> {RECENT_WINDOW_DIAGNOSTICS_PATH}")
+
     write_live_candidate_policy(
         policy_df,
         run_id=run_id,
@@ -2464,6 +2700,7 @@ def run(
         threshold=label_threshold,
         cost_sensitivity_df=cost_sensitivity_df,
         temporal_stability_df=temporal_stability_df,
+        recent_window_df=recent_window_df,
     )
     print(f"Live candidate policy written -> {LIVE_CANDIDATE_POLICY_PATH}")
     print(f"Live strategy manifest written -> {LIVE_STRATEGY_MANIFEST_PATH}")

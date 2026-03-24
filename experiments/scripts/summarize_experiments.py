@@ -820,6 +820,7 @@ def make_live_candidate_table(live_policy):
     evidence = live_policy.get("promotion_evidence") or {}
     cost_resilience = live_policy.get("execution_cost_resilience") or {}
     temporal_stability = live_policy.get("temporal_stability") or {}
+    recent_window_robustness = live_policy.get("recent_window_robustness") or {}
     if evidence:
         table.add_row("Score Delta", fmt_num(safe_float(evidence.get("execution_quality_score_delta")), 1))
         table.add_row("PF Delta", fmt_num(safe_float(evidence.get("profit_factor_delta")), 3))
@@ -839,6 +840,13 @@ def make_live_candidate_table(live_policy):
             table.add_row("Worst Segment DD", fmt_pct(safe_float(temporal_stability.get("worst_segment_drawdown_pct")), 2))
         else:
             table.add_row("Temporal Stability", "not available")
+    if recent_window_robustness:
+        if recent_window_robustness.get("available", False):
+            table.add_row("Recent Robustness", "available")
+            table.add_row("Recent Min Return", fmt_pct(safe_float(recent_window_robustness.get("min_window_return_pct")), 2))
+            table.add_row("Recent Min PF", fmt_num(safe_float(recent_window_robustness.get("min_window_profit_factor")), 3))
+        else:
+            table.add_row("Recent Robustness", "not available")
 
     return table
 
@@ -864,6 +872,7 @@ def make_live_manifest_table(live_manifest):
     blockers = live_manifest.get("deployment_blockers", [])
     cost_resilience = live_manifest.get("execution_cost_resilience") or {}
     temporal_stability = live_manifest.get("temporal_stability") or {}
+    recent_window_robustness = live_manifest.get("recent_window_robustness") or {}
 
     table.add_row("Variant", str(live_manifest.get("variant", "missing")))
     table.add_row("Strategy", str(live_manifest.get("strategy_name", "missing")))
@@ -888,6 +897,13 @@ def make_live_manifest_table(live_manifest):
             table.add_row("Worst Segment DD", fmt_pct(safe_float(temporal_stability.get("worst_segment_drawdown_pct")), 2))
         else:
             table.add_row("Temporal Stability", "not available")
+    if recent_window_robustness:
+        if recent_window_robustness.get("available", False):
+            table.add_row("Recent Robustness", "available")
+            table.add_row("Recent Min Return", fmt_pct(safe_float(recent_window_robustness.get("min_window_return_pct")), 2))
+            table.add_row("Recent Min PF", fmt_num(safe_float(recent_window_robustness.get("min_window_profit_factor")), 3))
+        else:
+            table.add_row("Recent Robustness", "not available")
     table.add_row("Entry Min / Max", f"{fmt_num(safe_float(runtime.get('short_thr')), 3)} / {fmt_num(safe_float(runtime.get('short_entry_max_prob')), 3)}")
     max_hold = runtime.get("max_hold_bars", -1)
     max_hold_text = "none" if safe_float(max_hold) == -1 else str(max_hold)
@@ -1202,6 +1218,8 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
     live_manifest_cost_resilience = (live_manifest or {}).get("execution_cost_resilience", {}) if live_manifest else {}
     live_policy_temporal_stability = (live_policy or {}).get("temporal_stability", {}) if live_policy else {}
     live_manifest_temporal_stability = (live_manifest or {}).get("temporal_stability", {}) if live_manifest else {}
+    live_policy_recent_window_robustness = (live_policy or {}).get("recent_window_robustness", {}) if live_policy else {}
+    live_manifest_recent_window_robustness = (live_manifest or {}).get("recent_window_robustness", {}) if live_manifest else {}
 
     def make_live_candidate_html():
         if not live_policy or not live_candidate:
@@ -1257,6 +1275,15 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
                 ])
             else:
                 rows.append(("Temporal Stability", "not available"))
+        if live_policy_recent_window_robustness:
+            if live_policy_recent_window_robustness.get("available", False):
+                rows.extend([
+                    ("Recent Robustness", "available"),
+                    ("Recent Min Return", fmt_pct_html(live_policy_recent_window_robustness.get("min_window_return_pct"), 2)),
+                    ("Recent Min PF", fmt_float(live_policy_recent_window_robustness.get("min_window_profit_factor"), 3)),
+                ])
+            else:
+                rows.append(("Recent Robustness", "not available"))
 
         row_html = "".join([f"<tr><td>{label}</td><td>{value}</td></tr>" for label, value in rows])
         return f"""
@@ -1326,6 +1353,15 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
                 ])
             else:
                 rows.append(("Temporal Stability", "not available"))
+        if live_manifest_recent_window_robustness:
+            if live_manifest_recent_window_robustness.get("available", False):
+                rows.extend([
+                    ("Recent Robustness", "available"),
+                    ("Recent Min Return", fmt_pct_html(live_manifest_recent_window_robustness.get("min_window_return_pct"), 2)),
+                    ("Recent Min PF", fmt_float(live_manifest_recent_window_robustness.get("min_window_profit_factor"), 3)),
+                ])
+            else:
+                rows.append(("Recent Robustness", "not available"))
         if live_manifest_blockers:
             rows.append(("Deployment Blockers", "<br>".join(live_manifest_blockers)))
         row_html = "".join([f"<tr><td>{label}</td><td>{value}</td></tr>" for label, value in rows])
