@@ -105,6 +105,8 @@ Open a new VS Code terminal, then use:
   - run one Hyperliquid testnet execution cycle for the approved bot
 - `ktd-hl-testnet-daemon`
   - keep Hyperliquid testnet execution running continuously
+- `ktd-hl-testnet-transfer <amount>`
+  - transfer testnet USDC from spot to perps
 - `ktd-hl-testnet-check`
   - readable Hyperliquid testnet status report
 - `ktd-hl-testnet-check-json`
@@ -303,6 +305,12 @@ set +a
 
 ```bash
 ktd-hl-testnet-once
+```
+
+If the account has spot USDC but perp balance is still zero:
+
+```bash
+ktd-hl-testnet-transfer 100
 ```
 
 6. Check status:

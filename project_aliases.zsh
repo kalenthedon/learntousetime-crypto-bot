@@ -15,6 +15,7 @@ alias ktd-paper-check-json='cd "$KTD_REPO" && "$KTD_PY" src/deployment/paper_tra
 alias ktd-paper-report='cd "$KTD_REPO" && "$KTD_PY" src/deployment/paper_trade_status.py'
 alias ktd-hl-testnet-once='cd "$KTD_REPO" && "$KTD_PY" src/deployment/hyperliquid_testnet_runner.py'
 alias ktd-hl-testnet-daemon='cd "$KTD_REPO" && "$KTD_PY" src/deployment/hyperliquid_testnet_daemon.py --run-immediately'
+alias ktd-hl-testnet-transfer='cd "$KTD_REPO" && "$KTD_PY" src/deployment/hyperliquid_testnet_transfer.py'
 alias ktd-hl-testnet-check='cd "$KTD_REPO" && "$KTD_PY" src/deployment/hyperliquid_testnet_status.py'
 alias ktd-hl-testnet-check-json='cd "$KTD_REPO" && "$KTD_PY" src/deployment/hyperliquid_testnet_status.py --json'
 alias ktd-paper-signals='cd "$KTD_REPO" && tail -n 20 deployment/paper_signal_log.csv'

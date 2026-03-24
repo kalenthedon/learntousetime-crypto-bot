@@ -94,6 +94,26 @@ def fetch_account_snapshot(info: Info, account_address: str) -> dict:
     }
 
 
+def fetch_spot_snapshot(info: Info, account_address: str) -> dict:
+    spot_state = info.spot_user_state(account_address)
+    balances = list(spot_state.get("balances", []) or [])
+    by_coin = {}
+    total_usdc = 0.0
+    for row in balances:
+        coin = str(row.get("coin", "")).upper()
+        total = float(row.get("total", 0.0))
+        hold = float(row.get("hold", 0.0))
+        entry = {"total": total, "hold": hold}
+        by_coin[coin] = entry
+        if coin == "USDC":
+            total_usdc = total
+    return {
+        "balances": by_coin,
+        "usdc_total": total_usdc,
+        "raw": spot_state,
+    }
+
+
 def fetch_position_snapshot(info: Info, account_address: str, symbol: str) -> dict:
     user_state = info.user_state(account_address)
     for wrapped in user_state.get("assetPositions", []):
@@ -157,6 +177,15 @@ def submit_short_exit(exchange: Exchange, symbol: str, slippage_bps: float) -> d
     return {
         "symbol": symbol,
         "slippage_bps": float(slippage_bps),
+        "response": response,
+    }
+
+
+def transfer_spot_usdc_to_perps(exchange: Exchange, amount_usd: float) -> dict:
+    response = exchange.usd_class_transfer(amount=float(amount_usd), to_perp=True)
+    return {
+        "amount_usd": float(amount_usd),
+        "direction": "spot_to_perp",
         "response": response,
     }
 

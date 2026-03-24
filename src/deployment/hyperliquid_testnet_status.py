@@ -82,6 +82,7 @@ def render_report(status: dict) -> str:
             f"Account: value=${status.get('exchange_account_value_usd')}"
             f" | withdrawable=${status.get('exchange_withdrawable_usd')}"
         ),
+        f"Logs: signals={status.get('signal_log_rows')} | orders={status.get('order_log_rows')}",
         (
             f"Latest Signal: bar={latest_signal.get('bar_timestamp') or 'n/a'}"
             f" | action={latest_signal.get('action') or status.get('last_signal') or 'n/a'}"
