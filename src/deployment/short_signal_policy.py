@@ -13,6 +13,7 @@ def validate_short_policy_params(params: dict) -> dict:
     min_hold_bars = int(params.get("min_hold_bars", 0))
     max_hold_bars = int(params.get("max_hold_bars", -1))
     min_price_vs_ema50 = float(params.get("min_price_vs_ema50", float("-inf")))
+    max_vol_ratio = float(params.get("max_vol_ratio", float("inf")))
     exit_on_bull_regime = bool(params.get("exit_on_bull_regime", False))
     exit_price_vs_ema50 = float(params.get("exit_price_vs_ema50", float("-inf")))
     stop_loss_pct = float(params.get("stop_loss_pct", -1.0))
@@ -33,6 +34,8 @@ def validate_short_policy_params(params: dict) -> dict:
         raise ValueError("max_hold_bars must be -1 or >= min_hold_bars.")
     if min_price_vs_ema50 != min_price_vs_ema50:
         raise ValueError("min_price_vs_ema50 must not be NaN.")
+    if max_vol_ratio != max_vol_ratio:
+        raise ValueError("max_vol_ratio must not be NaN.")
     if exit_price_vs_ema50 != exit_price_vs_ema50:
         raise ValueError("exit_price_vs_ema50 must not be NaN.")
     if stop_loss_pct != stop_loss_pct:
@@ -51,6 +54,7 @@ def validate_short_policy_params(params: dict) -> dict:
         "sideways_only": bool(params.get("sideways_only", False)),
         "require_above_ema50": bool(params.get("require_above_ema50", False)),
         "min_price_vs_ema50": min_price_vs_ema50,
+        "max_vol_ratio": max_vol_ratio,
         "exit_on_bull_regime": exit_on_bull_regime,
         "exit_price_vs_ema50": exit_price_vs_ema50,
         "stop_loss_pct": stop_loss_pct,
@@ -62,6 +66,7 @@ def decide_short_signal_action(
     params: dict,
     regime: Optional[str] = None,
     price_vs_ema50: Optional[float] = None,
+    vol_ratio: Optional[float] = None,
     unrealized_return_pct: Optional[float] = None,
     in_short_position: bool = False,
     held_bars: int = 0,
@@ -119,6 +124,12 @@ def decide_short_signal_action(
         if price_vs_ema50 is None or price_vs_ema50 != price_vs_ema50:
             return ACTION_HOLD
         if float(price_vs_ema50) < cfg["min_price_vs_ema50"]:
+            return ACTION_HOLD
+
+    if cfg["max_vol_ratio"] != float("inf"):
+        if vol_ratio is None or vol_ratio != vol_ratio:
+            return ACTION_HOLD
+        if float(vol_ratio) > cfg["max_vol_ratio"]:
             return ACTION_HOLD
 
     if cfg["short_thr"] < probability < cfg["short_entry_max_prob"]:

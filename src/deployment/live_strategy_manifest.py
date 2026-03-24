@@ -164,6 +164,7 @@ def build_live_strategy_manifest(live_policy: dict) -> dict:
             "sideways_only": bool(_require(params, "sideways_only")),
             "require_above_ema50": bool(params.get("require_above_ema50", False)),
             "min_price_vs_ema50": float(params.get("min_price_vs_ema50", float("-inf"))),
+            "max_vol_ratio": float(params.get("max_vol_ratio", float("inf"))),
             "exit_on_bull_regime": bool(params.get("exit_on_bull_regime", False)),
             "exit_price_vs_ema50": float(params.get("exit_price_vs_ema50", float("-inf"))),
             "stop_loss_pct": float(params.get("stop_loss_pct", -1.0)),

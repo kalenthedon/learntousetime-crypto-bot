@@ -231,7 +231,7 @@ def load_policy_log() -> pd.DataFrame:
 
     numeric_cols = [
         "horizon_bars", "threshold", "short_thr", "short_entry_max_prob", "exit_thr",
-        "min_hold_bars", "max_hold_bars", "min_price_vs_ema50", "exit_price_vs_ema50", "stop_loss_pct", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
+        "min_hold_bars", "max_hold_bars", "min_price_vs_ema50", "max_vol_ratio", "exit_price_vs_ema50", "stop_loss_pct", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
         "trades", "exposure_pct", "buy_hold_return_pct", "commissions_paid",
         "commission_per_trade", "net_pnl_total", "net_pnl_per_trade",
         "fee_drag_return_pct", "pre_fee_return_pct_est", "pre_fee_pnl_per_trade_est",
@@ -374,6 +374,14 @@ def make_run_table(row, title):
         max_hold = row.get("strategy_max_hold_bars")
         max_hold_text = "none" if pd.isna(max_hold) or int(max_hold) == -1 else str(int(max_hold))
         table.add_row("Config", "Max Hold Bars", max_hold_text)
+    if "strategy_min_price_vs_ema50" in row.index:
+        min_p2ema = row.get("strategy_min_price_vs_ema50")
+        min_p2ema_text = "none" if pd.isna(min_p2ema) or float(min_p2ema) == float("-inf") else fmt_num(min_p2ema, 4)
+        table.add_row("Config", "Min Price vs EMA50", min_p2ema_text)
+    if "strategy_max_vol_ratio" in row.index:
+        max_vol_ratio = row.get("strategy_max_vol_ratio")
+        max_vol_ratio_text = "none" if pd.isna(max_vol_ratio) or float(max_vol_ratio) == float("inf") else fmt_num(max_vol_ratio, 3)
+        table.add_row("Config", "Max Vol Ratio", max_vol_ratio_text)
     if "strategy_exit_on_bull_regime" in row.index:
         table.add_row("Config", "Exit On Bull Regime", str(bool(row.get("strategy_exit_on_bull_regime", False))))
     if "strategy_exit_price_vs_ema50" in row.index:
@@ -886,6 +894,8 @@ def make_live_manifest_table(live_manifest):
     table.add_row("Exit / Hold", f"{fmt_num(safe_float(runtime.get('exit_thr')), 3)} / {runtime.get('min_hold_bars', 'nan')}")
     table.add_row("Max Hold Bars", max_hold_text)
     table.add_row("Min Price vs EMA50", fmt_num(safe_float(runtime.get('min_price_vs_ema50')), 4))
+    max_vol_ratio = safe_float(runtime.get("max_vol_ratio"))
+    table.add_row("Max Vol Ratio", "none" if max_vol_ratio == float("inf") else fmt_num(max_vol_ratio, 3))
     exit_p2ema = safe_float(runtime.get("exit_price_vs_ema50"))
     table.add_row("Exit Price vs EMA50", "none" if exit_p2ema == float("-inf") else fmt_num(exit_p2ema, 4))
     stop_loss = safe_float(runtime.get("stop_loss_pct"))
@@ -1280,6 +1290,7 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
             ("Exit / Hold", f"{fmt_float(live_manifest_runtime.get('exit_thr'), 3)} / {live_manifest_runtime.get('min_hold_bars', '')}"),
             ("Max Hold Bars", "none" if safe_float(live_manifest_runtime.get('max_hold_bars')) == -1 else str(live_manifest_runtime.get('max_hold_bars', ''))),
             ("Min Price vs EMA50", fmt_float(live_manifest_runtime.get('min_price_vs_ema50'), 4)),
+            ("Max Vol Ratio", "none" if safe_float(live_manifest_runtime.get('max_vol_ratio')) == float("inf") else fmt_float(live_manifest_runtime.get('max_vol_ratio'), 3)),
             ("Exit Price vs EMA50", "none" if safe_float(live_manifest_runtime.get('exit_price_vs_ema50')) == -1 * float("inf") else fmt_float(live_manifest_runtime.get('exit_price_vs_ema50'), 4)),
             ("Stop Loss %", "none" if safe_float(live_manifest_runtime.get('stop_loss_pct')) == -1.0 else fmt_float(live_manifest_runtime.get('stop_loss_pct'), 2)),
             (

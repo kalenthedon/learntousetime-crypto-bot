@@ -83,6 +83,7 @@ def load_policy_log() -> pd.DataFrame:
         "exit_thr",
         "min_hold_bars",
         "min_price_vs_ema50",
+        "max_vol_ratio",
         "return_pct",
         "max_drawdown_pct",
         "sharpe",
@@ -553,6 +554,7 @@ def run_grid():
                 "best_policy_min_hold_bars": best_policy.get("min_hold_bars"),
                 "best_policy_require_above_ema50": best_policy.get("require_above_ema50"),
                 "best_policy_min_price_vs_ema50": best_policy.get("min_price_vs_ema50"),
+                "best_policy_max_vol_ratio": best_policy.get("max_vol_ratio"),
             }
             append_label_sweep_row(sweep_row)
             print(

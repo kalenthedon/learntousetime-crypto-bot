@@ -30,6 +30,7 @@ class MLSignalStrategyShort(Strategy):
     sideways_only = False
     require_above_ema50 = False
     min_price_vs_ema50 = float("-inf")
+    max_vol_ratio = float("inf")
     exit_on_bull_regime = False
     exit_price_vs_ema50 = float("-inf")
     stop_loss_pct = -1.0
@@ -39,6 +40,7 @@ class MLSignalStrategyShort(Strategy):
         self.prob_col = "proba_cal" if "proba_cal" in df.columns else "proba_raw"
         self.has_market_regime = "market_regime" in df.columns
         self.has_price_vs_ema50 = "price_vs_ema50" in df.columns
+        self.has_vol_ratio = "vol_ratio" in df.columns
         self.entry_bar = None
         validated = validate_short_policy_params(
             {
@@ -52,6 +54,7 @@ class MLSignalStrategyShort(Strategy):
                 "sideways_only": self.sideways_only,
                 "require_above_ema50": self.require_above_ema50,
                 "min_price_vs_ema50": self.min_price_vs_ema50,
+                "max_vol_ratio": self.max_vol_ratio,
                 "exit_on_bull_regime": self.exit_on_bull_regime,
                 "exit_price_vs_ema50": self.exit_price_vs_ema50,
                 "stop_loss_pct": self.stop_loss_pct,
@@ -67,6 +70,7 @@ class MLSignalStrategyShort(Strategy):
         self.sideways_only = validated["sideways_only"]
         self.require_above_ema50 = validated["require_above_ema50"]
         self.min_price_vs_ema50 = validated["min_price_vs_ema50"]
+        self.max_vol_ratio = validated["max_vol_ratio"]
         self.exit_on_bull_regime = validated["exit_on_bull_regime"]
         self.exit_price_vs_ema50 = validated["exit_price_vs_ema50"]
         self.stop_loss_pct = validated["stop_loss_pct"]
@@ -88,6 +92,9 @@ class MLSignalStrategyShort(Strategy):
         price_vs_ema50 = None
         if self.has_price_vs_ema50:
             price_vs_ema50 = float(df["price_vs_ema50"].iloc[idx])
+        vol_ratio = None
+        if self.has_vol_ratio:
+            vol_ratio = float(df["vol_ratio"].iloc[idx])
 
         if not self.position and self.entry_bar is not None:
             self.entry_bar = None
@@ -101,6 +108,7 @@ class MLSignalStrategyShort(Strategy):
             probability=p,
             regime=regime,
             price_vs_ema50=price_vs_ema50,
+            vol_ratio=vol_ratio,
             unrealized_return_pct=unrealized_return_pct,
             in_short_position=bool(self.position and self.position.is_short),
             held_bars=held_bars,
@@ -115,6 +123,7 @@ class MLSignalStrategyShort(Strategy):
                 "sideways_only": self.sideways_only,
                 "require_above_ema50": self.require_above_ema50,
                 "min_price_vs_ema50": self.min_price_vs_ema50,
+                "max_vol_ratio": self.max_vol_ratio,
                 "exit_on_bull_regime": self.exit_on_bull_regime,
                 "exit_price_vs_ema50": self.exit_price_vs_ema50,
                 "stop_loss_pct": self.stop_loss_pct,
