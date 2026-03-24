@@ -921,8 +921,16 @@ def build_execution_policy_runs() -> list:
         {"name": "policy_sideways_only_hold_6_band_0.50_0.69", "base": {**sideways_only_base, "short_thr": 0.50}, "min_hold_bars": 6, "short_entry_max_prob": 0.69},
         {"name": "policy_sideways_only_hold_6_band_0.51_0.68", "base": {**sideways_only_base, "short_thr": 0.51}, "min_hold_bars": 6, "short_entry_max_prob": 0.68},
         {"name": "policy_sideways_only_hold_6_band_0.51_0.70", "base": {**sideways_only_base, "short_thr": 0.51}, "min_hold_bars": 6, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_8_band_0.50_0.70", "base": {**sideways_only_base, "short_thr": 0.50}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_8_band_0.51_0.70", "base": {**sideways_only_base, "short_thr": 0.51}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_8_band_0.52_0.70", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_9_band_0.50_0.70", "base": {**sideways_only_base, "short_thr": 0.50}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_9_band_0.49_0.70", "base": {**sideways_only_base, "short_thr": 0.49}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_9_band_0.51_0.70", "base": {**sideways_only_base, "short_thr": 0.51}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_9_band_0.52_0.70", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_10_band_0.50_0.70", "base": {**sideways_only_base, "short_thr": 0.50}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_10_band_0.51_0.70", "base": {**sideways_only_base, "short_thr": 0.51}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_10_band_0.52_0.70", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
     ]
 
     return [
