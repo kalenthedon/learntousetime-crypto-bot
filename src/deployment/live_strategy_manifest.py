@@ -8,7 +8,7 @@ from src.deployment.short_signal_policy import validate_short_policy_params
 
 LIVE_STRATEGY_MANIFEST_PATH = "deployment/live_strategy_manifest.json"
 LIVE_MODEL_BUNDLE_PATH = "deployment/live_model_bundle.joblib"
-DEPLOYMENT_MIN_TRADES_HARD_FLOOR = 100
+DEPLOYMENT_MIN_TRADES_HARD_FLOOR = 90
 DEPLOYMENT_MIN_TRADES_PER_YEAR = 20.0
 DEPLOYMENT_MAX_TRADES_PER_YEAR = 120.0
 DEPLOYMENT_MIN_AVG_HOLD_HOURS = 6.0

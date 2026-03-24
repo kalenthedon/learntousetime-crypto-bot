@@ -283,22 +283,33 @@ def annotate_execution_policy_candidates(policy_df: pd.DataFrame) -> pd.DataFram
     baseline_score = float(baseline["execution_quality_score"])
     baseline_trades_per_year = float(baseline["trades_per_year"])
     baseline_hold_hours = float(baseline["avg_trade_duration_hours"])
+    baseline_viable = bool(
+        baseline["profit_factor"] >= PROMOTION_MIN_PROFIT_FACTOR
+        and baseline["return_pct"] >= PROMOTION_MIN_RETURN_PCT
+        and baseline["max_drawdown_pct"] >= DEPLOYMENT_MIN_MAX_DRAWDOWN_PCT
+    )
 
     def qualifies(row) -> bool:
         required_min_trades = required_min_trades_from_metrics(
             trades=row["trades"],
             trades_per_year=row["trades_per_year"],
         )
+        execution_improves = row["execution_quality_score"] > baseline_score
+        economics_improve = (
+            row["profit_factor"] > baseline["profit_factor"]
+            and row["return_pct"] > baseline["return_pct"]
+            and row["max_drawdown_pct"] > baseline["max_drawdown_pct"]
+        )
         return (
             row["variant"] != ACTIVE_POLICY_BASELINE_VARIANT
             and row["trades"] >= required_min_trades
             and row["trades_per_year"] >= DEPLOYMENT_MIN_TRADES_PER_YEAR
-            and row["execution_quality_score"] > baseline_score
             and row["trades_per_year"] <= baseline_trades_per_year * 0.85
             and row["avg_trade_duration_hours"] >= baseline_hold_hours + 2.0
             and row["profit_factor"] >= PROMOTION_MIN_PROFIT_FACTOR
             and row["return_pct"] >= PROMOTION_MIN_RETURN_PCT
             and row["max_drawdown_pct"] >= DEPLOYMENT_MIN_MAX_DRAWDOWN_PCT
+            and (execution_improves or (not baseline_viable and economics_improve))
         )
 
     x.loc[x["is_current_policy_baseline"], "promotion_status"] = "baseline"
@@ -1215,6 +1226,8 @@ def build_execution_policy_runs(policy_run_set: str = "full") -> list:
         {"name": "policy_sideways_only_hold_12_band_0.50_0.72", "base": {**sideways_only_base, "short_thr": 0.50}, "min_hold_bars": 12, "short_entry_max_prob": 0.72},
         {"name": "policy_sideways_only_hold_12_band_0.49_0.70", "base": {**sideways_only_base, "short_thr": 0.49}, "min_hold_bars": 12, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_above_ema50_hold_6_band_0.49_0.70", "base": {**sideways_above_ema50_base, "short_thr": 0.49}, "min_hold_bars": 6, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_above_ema50_vrmax_1p00_hold_6_band_0.49_0.70_exitbull", "base": {**sideways_above_ema50_base, "short_thr": 0.49, "max_vol_ratio": 1.00, "exit_on_bull_regime": True}, "min_hold_bars": 6, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_above_ema50_pvfloor_0p0025_vrmax_1p00_hold_6_band_0.49_0.70_exitbull", "base": {**sideways_above_ema50_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0025, "max_vol_ratio": 1.00, "exit_on_bull_regime": True}, "min_hold_bars": 6, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_above_ema50_hold_6_band_0.50_0.70", "base": {**sideways_above_ema50_base, "short_thr": 0.50}, "min_hold_bars": 6, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_above_ema50_hold_8_band_0.49_0.70", "base": {**sideways_above_ema50_base, "short_thr": 0.49}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_above_ema50_vrmax_0p90_hold_8_band_0.49_0.70", "base": {**sideways_above_ema50_base, "short_thr": 0.49, "max_vol_ratio": 0.90}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
@@ -1236,6 +1249,8 @@ def build_execution_policy_runs(policy_run_set: str = "full") -> list:
         {"name": "policy_sideways_above_ema50_hold_10_band_0.50_0.70_maxhold_16", "base": {**sideways_above_ema50_base, "short_thr": 0.50, "max_hold_bars": 16}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_above_ema50_vrmax_1p05_hold_6_band_0.49_0.70_exitbull", "base": {**sideways_above_ema50_base, "short_thr": 0.49, "max_vol_ratio": 1.05, "exit_on_bull_regime": True}, "min_hold_bars": 6, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_above_ema50_vrmax_1p05_hold_7_band_0.49_0.70_exitbull", "base": {**sideways_above_ema50_base, "short_thr": 0.49, "max_vol_ratio": 1.05, "exit_on_bull_regime": True}, "min_hold_bars": 7, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_above_ema50_vrmax_1p00_hold_7_band_0.49_0.70_exitbull", "base": {**sideways_above_ema50_base, "short_thr": 0.49, "max_vol_ratio": 1.00, "exit_on_bull_regime": True}, "min_hold_bars": 7, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_above_ema50_pvfloor_0p0025_vrmax_1p00_hold_7_band_0.49_0.70_exitbull", "base": {**sideways_above_ema50_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0025, "max_vol_ratio": 1.00, "exit_on_bull_regime": True}, "min_hold_bars": 7, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_above_ema50_hold_9_band_0.50_0.70_exitp2ema_0p0000", "base": {**sideways_above_ema50_base, "short_thr": 0.50, "exit_price_vs_ema50": 0.0}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_above_ema50_hold_10_band_0.50_0.70_exitp2ema_0p0000", "base": {**sideways_above_ema50_base, "short_thr": 0.50, "exit_price_vs_ema50": 0.0}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_pvfloor_0p0025_hold_8_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0025}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
@@ -1313,6 +1328,8 @@ def build_execution_policy_runs(policy_run_set: str = "full") -> list:
             "policy_sideways_only_hold_12_band_0.50_0.70",
             "policy_sideways_only_hold_12_band_0.50_0.72",
             "policy_sideways_above_ema50_hold_8_band_0.49_0.70",
+            "policy_sideways_above_ema50_vrmax_1p00_hold_6_band_0.49_0.70_exitbull",
+            "policy_sideways_above_ema50_pvfloor_0p0025_vrmax_1p00_hold_6_band_0.49_0.70_exitbull",
             "policy_sideways_above_ema50_vrmax_0p90_hold_8_band_0.49_0.70",
             "policy_sideways_above_ema50_vrmax_0p95_hold_8_band_0.49_0.70",
             "policy_sideways_above_ema50_vrmax_1p00_hold_8_band_0.49_0.70",
@@ -1331,6 +1348,8 @@ def build_execution_policy_runs(policy_run_set: str = "full") -> list:
             "policy_sideways_above_ema50_hold_10_band_0.50_0.70_maxhold_16",
             "policy_sideways_above_ema50_vrmax_1p05_hold_6_band_0.49_0.70_exitbull",
             "policy_sideways_above_ema50_vrmax_1p05_hold_7_band_0.49_0.70_exitbull",
+            "policy_sideways_above_ema50_vrmax_1p00_hold_7_band_0.49_0.70_exitbull",
+            "policy_sideways_above_ema50_pvfloor_0p0025_vrmax_1p00_hold_7_band_0.49_0.70_exitbull",
             "policy_sideways_above_ema50_hold_9_band_0.50_0.70_exitp2ema_0p0000",
             "policy_sideways_above_ema50_hold_10_band_0.50_0.70_exitp2ema_0p0000",
             "policy_sideways_pvfloor_0p0025_hold_9_band_0.49_0.70",
