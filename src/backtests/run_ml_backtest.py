@@ -5,6 +5,8 @@ import subprocess
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score, log_loss
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from datetime import datetime
 
 import pandas as pd
@@ -906,6 +908,14 @@ def build_execution_policy_runs() -> list:
         {"name": "policy_sideways_only_hold_3_band_0.52_0.70", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 3, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_3_band_0.55_0.75", "base": {**sideways_only_base, "short_thr": 0.55}, "min_hold_bars": 3, "short_entry_max_prob": 0.75},
         {"name": "policy_sideways_only_hold_6_band_0.55_0.75", "base": {**sideways_only_base, "short_thr": 0.55}, "min_hold_bars": 6, "short_entry_max_prob": 0.75},
+        {"name": "policy_sideways_only_hold_3_band_0.50_0.68", "base": {**sideways_only_base, "short_thr": 0.50}, "min_hold_bars": 3, "short_entry_max_prob": 0.68},
+        {"name": "policy_sideways_only_hold_3_band_0.50_0.70", "base": {**sideways_only_base, "short_thr": 0.50}, "min_hold_bars": 3, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_3_band_0.50_0.72", "base": {**sideways_only_base, "short_thr": 0.50}, "min_hold_bars": 3, "short_entry_max_prob": 0.72},
+        {"name": "policy_sideways_only_hold_3_band_0.51_0.70", "base": {**sideways_only_base, "short_thr": 0.51}, "min_hold_bars": 3, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_3_band_0.52_0.68", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 3, "short_entry_max_prob": 0.68},
+        {"name": "policy_sideways_only_hold_3_band_0.52_0.72", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 3, "short_entry_max_prob": 0.72},
+        {"name": "policy_sideways_only_hold_6_band_0.50_0.70", "base": {**sideways_only_base, "short_thr": 0.50}, "min_hold_bars": 6, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_6_band_0.52_0.70", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 6, "short_entry_max_prob": 0.70},
     ]
 
     return [
@@ -1335,13 +1345,16 @@ def make_model() -> LGBMClassifier:
         verbosity=-1,
     )
 
-def make_logreg_model() -> LogisticRegression:
-    return LogisticRegression(
-        C=1.0,
-        penalty="l2",
-        solver="lbfgs",
-        max_iter=5000,
-        random_state=42,
+def make_logreg_model():
+    return make_pipeline(
+        StandardScaler(),
+        LogisticRegression(
+            C=1.0,
+            penalty="l2",
+            solver="lbfgs",
+            max_iter=5000,
+            random_state=42,
+        ),
     )
     
 
