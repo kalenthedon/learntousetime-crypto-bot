@@ -186,15 +186,28 @@ def main() -> None:
         default="HEAD",
         help="Where to read experiments/live_candidate_policy.json from. Use 'workspace' or a git revision like HEAD.",
     )
+    parser.add_argument(
+        "--case",
+        action="append",
+        default=[],
+        help="Custom case in SYMBOL:DATA_SOURCE:LOOKBACK_WEEKS format. Can be passed multiple times.",
+    )
     args = parser.parse_args()
 
     payload = load_policy_payload(args.policy_source)
     candidate = payload["current_live_candidate"]
 
+    cases = DEFAULT_CASES
+    if args.case:
+        cases = []
+        for raw in args.case:
+            symbol, data_source, lookback_weeks = raw.split(":")
+            cases.append((symbol.strip().upper(), data_source.strip(), int(lookback_weeks)))
+
     rows = []
     print(f"policy_source={args.policy_source}")
     print(f"policy_variant={candidate['variant']}")
-    for symbol, data_source, lookback_weeks in DEFAULT_CASES:
+    for symbol, data_source, lookback_weeks in cases:
         print(f"\n=== {symbol} {data_source} ===")
         row = evaluate_case(
             symbol=symbol,
