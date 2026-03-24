@@ -231,7 +231,7 @@ def load_policy_log() -> pd.DataFrame:
 
     numeric_cols = [
         "horizon_bars", "threshold", "short_thr", "short_entry_max_prob", "exit_thr",
-        "min_hold_bars", "max_hold_bars", "min_price_vs_ema50", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
+        "min_hold_bars", "max_hold_bars", "min_price_vs_ema50", "exit_price_vs_ema50", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
         "trades", "exposure_pct", "buy_hold_return_pct", "commissions_paid",
         "commission_per_trade", "net_pnl_total", "net_pnl_per_trade",
         "fee_drag_return_pct", "pre_fee_return_pct_est", "pre_fee_pnl_per_trade_est",
@@ -248,6 +248,7 @@ def load_policy_log() -> pd.DataFrame:
         "block_bull_regime",
         "sideways_only",
         "require_above_ema50",
+        "exit_on_bull_regime",
         "is_current_policy_baseline",
         "passes_promotion_gate",
         "is_recommended_candidate",
@@ -373,6 +374,12 @@ def make_run_table(row, title):
         max_hold = row.get("strategy_max_hold_bars")
         max_hold_text = "none" if pd.isna(max_hold) or int(max_hold) == -1 else str(int(max_hold))
         table.add_row("Config", "Max Hold Bars", max_hold_text)
+    if "strategy_exit_on_bull_regime" in row.index:
+        table.add_row("Config", "Exit On Bull Regime", str(bool(row.get("strategy_exit_on_bull_regime", False))))
+    if "strategy_exit_price_vs_ema50" in row.index:
+        exit_p2ema = row.get("strategy_exit_price_vs_ema50")
+        exit_p2ema_text = "none" if pd.isna(exit_p2ema) or float(exit_p2ema) == float("-inf") else fmt_num(exit_p2ema, 4)
+        table.add_row("Config", "Exit Price vs EMA50", exit_p2ema_text)
     if "strategy_use_prev_bar_signal" in row.index:
         table.add_row("Config", "Use Prev Bar Signal", str(row.get("strategy_use_prev_bar_signal", "")))
     table.add_row(
@@ -855,9 +862,11 @@ def make_live_manifest_table(live_manifest):
     table.add_row("Exit / Hold", f"{fmt_num(safe_float(runtime.get('exit_thr')), 3)} / {runtime.get('min_hold_bars', 'nan')}")
     table.add_row("Max Hold Bars", max_hold_text)
     table.add_row("Min Price vs EMA50", fmt_num(safe_float(runtime.get('min_price_vs_ema50')), 4))
+    exit_p2ema = safe_float(runtime.get("exit_price_vs_ema50"))
+    table.add_row("Exit Price vs EMA50", "none" if exit_p2ema == float("-inf") else fmt_num(exit_p2ema, 4))
     table.add_row(
-        "Prev / Block / EMA",
-        f"{runtime.get('use_prev_bar_signal')} / {runtime.get('block_bull_regime')} / {runtime.get('require_above_ema50', False)}",
+        "Prev / Block / EMA / ExitBull",
+        f"{runtime.get('use_prev_bar_signal')} / {runtime.get('block_bull_regime')} / {runtime.get('require_above_ema50', False)} / {runtime.get('exit_on_bull_regime', False)}",
     )
     table.add_row("Trades / Year", fmt_num(safe_float(validation.get("trades_per_year")), 1))
     table.add_row("Profit Factor", style_pf(validation.get("profit_factor"))[0])
@@ -1232,9 +1241,10 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
             ("Exit / Hold", f"{fmt_float(live_manifest_runtime.get('exit_thr'), 3)} / {live_manifest_runtime.get('min_hold_bars', '')}"),
             ("Max Hold Bars", "none" if safe_float(live_manifest_runtime.get('max_hold_bars')) == -1 else str(live_manifest_runtime.get('max_hold_bars', ''))),
             ("Min Price vs EMA50", fmt_float(live_manifest_runtime.get('min_price_vs_ema50'), 4)),
+            ("Exit Price vs EMA50", "none" if safe_float(live_manifest_runtime.get('exit_price_vs_ema50')) == -1 * float("inf") else fmt_float(live_manifest_runtime.get('exit_price_vs_ema50'), 4)),
             (
-                "Prev / Block / EMA",
-                f"{live_manifest_runtime.get('use_prev_bar_signal')} / {live_manifest_runtime.get('block_bull_regime')} / {live_manifest_runtime.get('require_above_ema50', False)}",
+                "Prev / Block / EMA / ExitBull",
+                f"{live_manifest_runtime.get('use_prev_bar_signal')} / {live_manifest_runtime.get('block_bull_regime')} / {live_manifest_runtime.get('require_above_ema50', False)} / {live_manifest_runtime.get('exit_on_bull_regime', False)}",
             ),
             ("Trades / Year", fmt_float(live_manifest_validation.get("trades_per_year"), 1)),
             ("Profit Factor", fmt_float(live_manifest_validation.get("profit_factor"), 3)),
@@ -1375,7 +1385,8 @@ def main():
     numeric_cols = [
         "commission", "lookback_weeks", "horizon_bars", "threshold", "train_size", "test_size", "step_size",
         "purge_size", "embargo_size", "calibrator_val_frac", "strategy_short_entry_min_prob",
-        "strategy_short_entry_max_prob", "strategy_exit_prob", "strategy_min_hold_bars", "strategy_max_hold_bars", "rows_backtest", "oos_auc",
+        "strategy_short_entry_max_prob", "strategy_exit_prob", "strategy_min_hold_bars", "strategy_max_hold_bars",
+        "strategy_exit_price_vs_ema50", "rows_backtest", "oos_auc",
         "oos_auc_inverted", "oos_logloss", "buy_hold_return_pct", "return_over_bh",
         "score_ret_dd", "return_pct", "max_drawdown_pct", "sharpe",
         "profit_factor", "trades", "exposure_pct", "commissions_paid", "equity_final"

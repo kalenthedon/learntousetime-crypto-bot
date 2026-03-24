@@ -13,6 +13,8 @@ def validate_short_policy_params(params: dict) -> dict:
     min_hold_bars = int(params.get("min_hold_bars", 0))
     max_hold_bars = int(params.get("max_hold_bars", -1))
     min_price_vs_ema50 = float(params.get("min_price_vs_ema50", float("-inf")))
+    exit_on_bull_regime = bool(params.get("exit_on_bull_regime", False))
+    exit_price_vs_ema50 = float(params.get("exit_price_vs_ema50", float("-inf")))
 
     if not (0.0 <= short_thr <= 1.0):
         raise ValueError("short_thr must be within [0, 1].")
@@ -30,6 +32,8 @@ def validate_short_policy_params(params: dict) -> dict:
         raise ValueError("max_hold_bars must be -1 or >= min_hold_bars.")
     if min_price_vs_ema50 != min_price_vs_ema50:
         raise ValueError("min_price_vs_ema50 must not be NaN.")
+    if exit_price_vs_ema50 != exit_price_vs_ema50:
+        raise ValueError("exit_price_vs_ema50 must not be NaN.")
 
     return {
         "short_thr": short_thr,
@@ -42,6 +46,8 @@ def validate_short_policy_params(params: dict) -> dict:
         "sideways_only": bool(params.get("sideways_only", False)),
         "require_above_ema50": bool(params.get("require_above_ema50", False)),
         "min_price_vs_ema50": min_price_vs_ema50,
+        "exit_on_bull_regime": exit_on_bull_regime,
+        "exit_price_vs_ema50": exit_price_vs_ema50,
     }
 
 
@@ -65,6 +71,16 @@ def decide_short_signal_action(
             if held_bars < cfg["min_hold_bars"]:
                 return ACTION_HOLD
             return ACTION_EXIT_SHORT
+        if cfg["exit_on_bull_regime"] and regime_norm == "bull":
+            if held_bars < cfg["min_hold_bars"]:
+                return ACTION_HOLD
+            return ACTION_EXIT_SHORT
+        if cfg["exit_price_vs_ema50"] != float("-inf"):
+            if price_vs_ema50 is not None and price_vs_ema50 == price_vs_ema50:
+                if float(price_vs_ema50) <= cfg["exit_price_vs_ema50"]:
+                    if held_bars < cfg["min_hold_bars"]:
+                        return ACTION_HOLD
+                    return ACTION_EXIT_SHORT
         if probability < cfg["exit_thr"]:
             if held_bars < cfg["min_hold_bars"]:
                 return ACTION_HOLD
