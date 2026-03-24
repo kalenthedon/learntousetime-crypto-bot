@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime
 from pathlib import Path
 import sys
@@ -7,6 +9,8 @@ if __package__ is None or __package__ == "":
 
 import pandas as pd
 
+from src.data.binance_futures import load_or_fetch as load_or_fetch_binance_futures
+from src.data.hyperliquid import load_or_fetch as load_or_fetch_hyperliquid
 from src.deployment.live_inference import predict_live_probability_from_bars
 from src.deployment.live_signal_runtime import decide_action_from_manifest
 from src.deployment.live_strategy_manifest import load_live_strategy_manifest
@@ -29,17 +33,51 @@ def resolve_market_data_path(manifest: dict, lookback_weeks: int = 250) -> str:
     raise ValueError(f"Unsupported data_source for runtime path resolution: {data_source}")
 
 
+def load_runtime_bars(
+    manifest: dict,
+    runtime_data_source: str | None = None,
+    runtime_lookback_weeks: int | None = None,
+    lookback_bars: int = 400,
+) -> tuple[pd.DataFrame, str, str, int]:
+    data_source = str(runtime_data_source or manifest["data_source"]).strip().lower()
+    symbol = str(manifest["symbol"]).strip().upper()
+    interval = str(manifest["interval"]).strip()
+
+    if runtime_lookback_weeks is None:
+        runtime_lookback_weeks = 8 if data_source == "hyperliquid" else 250
+
+    if data_source == "binance_futures":
+        df = load_or_fetch_binance_futures(symbol, interval, runtime_lookback_weeks)
+    elif data_source == "hyperliquid":
+        df = load_or_fetch_hyperliquid(symbol, interval, runtime_lookback_weeks)
+    else:
+        raise ValueError(f"Unsupported runtime_data_source: {data_source}")
+
+    raw_bars = df.tail(lookback_bars)
+    if raw_bars.empty:
+        raise ValueError(f"No market data rows available for {data_source} {symbol} {interval}")
+    market_data_path = resolve_market_data_path(
+        {"data_source": data_source, "symbol": symbol, "interval": interval},
+        lookback_weeks=runtime_lookback_weeks,
+    )
+    return raw_bars, market_data_path, data_source, runtime_lookback_weeks
+
+
 def run_signal_cycle(
     manifest_path: str = None,
     state_path: str = None,
     signal_log_path: str = None,
     lookback_bars: int = 400,
+    runtime_data_source: str | None = None,
+    runtime_lookback_weeks: int | None = None,
 ) -> dict:
     manifest = load_live_strategy_manifest(path=manifest_path) if manifest_path else load_live_strategy_manifest()
-    market_data_path = resolve_market_data_path(manifest)
-    raw_bars = pd.read_csv(market_data_path, index_col=0, parse_dates=True).tail(lookback_bars)
-    if raw_bars.empty:
-        raise ValueError(f"No market data rows available in {market_data_path}")
+    raw_bars, market_data_path, effective_data_source, effective_lookback_weeks = load_runtime_bars(
+        manifest=manifest,
+        runtime_data_source=runtime_data_source,
+        runtime_lookback_weeks=runtime_lookback_weeks,
+        lookback_bars=lookback_bars,
+    )
 
     state = load_runtime_state(path=state_path) if state_path else load_runtime_state()
     inference = predict_live_probability_from_bars(
@@ -124,6 +162,8 @@ def run_signal_cycle(
         "model_fold_id": inference.get("fold_id"),
         "trade_enabled": trade_enabled,
         "deployment_status": manifest.get("deployment_status", "unknown"),
+        "runtime_data_source": effective_data_source,
+        "runtime_lookback_weeks": effective_lookback_weeks,
     }
 
     if state_path:
@@ -152,6 +192,7 @@ def run_signal_cycle(
         "unrealized_return_pct": unrealized_return_pct,
         "manifest_variant": manifest["variant"],
         "model_fold_id": inference.get("fold_id"),
+        "runtime_data_source": effective_data_source,
     }
 
     if signal_log_path:
@@ -162,6 +203,8 @@ def run_signal_cycle(
     return {
         "status": "ok",
         "market_data_path": market_data_path,
+        "runtime_data_source": effective_data_source,
+        "runtime_lookback_weeks": effective_lookback_weeks,
         "bar_timestamp": bar_timestamp,
         "action": action,
         "shadow_action": shadow_action,

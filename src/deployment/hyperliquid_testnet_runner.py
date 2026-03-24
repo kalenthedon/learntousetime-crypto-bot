@@ -61,6 +61,7 @@ def sync_exchange_state_into_runtime_state(
     manifest: dict,
     position_snapshot: dict,
     account_snapshot: dict,
+    runtime_signal_source: str,
     execution_venue: str = "hyperliquid_testnet",
 ) -> dict:
     state = load_runtime_state(path=state_path)
@@ -70,7 +71,8 @@ def sync_exchange_state_into_runtime_state(
         state["held_bars"] = 0
     state["execution_venue"] = execution_venue
     state["execution_symbol"] = manifest["symbol"]
-    state["signal_data_source"] = manifest["data_source"]
+    state["research_data_source"] = manifest["data_source"]
+    state["signal_data_source"] = runtime_signal_source
     state["exchange_position_size"] = float(position_snapshot.get("size", 0.0))
     state["exchange_position_value_usd"] = float(position_snapshot.get("position_value_usd", 0.0))
     state["exchange_unrealized_pnl_usd"] = float(position_snapshot.get("unrealized_pnl_usd", 0.0))
@@ -93,16 +95,21 @@ def run_hyperliquid_testnet_cycle(
 ) -> dict:
     manifest = load_live_strategy_manifest(path=manifest_path) if manifest_path else load_live_strategy_manifest()
     exchange, info, creds = make_testnet_exchange()
+    runtime_signal_source = "hyperliquid"
 
     position_before = fetch_position_snapshot(info, creds["account_address"], manifest["symbol"])
     account_before = fetch_account_snapshot(info, creds["account_address"])
-    sync_exchange_state_into_runtime_state(state_path, manifest, position_before, account_before)
+    sync_exchange_state_into_runtime_state(
+        state_path, manifest, position_before, account_before, runtime_signal_source=runtime_signal_source
+    )
 
     result = run_signal_cycle(
         manifest_path=manifest_path,
         state_path=state_path,
         signal_log_path=signal_log_path,
         lookback_bars=lookback_bars,
+        runtime_data_source=runtime_signal_source,
+        runtime_lookback_weeks=8,
     )
 
     exchange_action = "none"
@@ -130,7 +137,9 @@ def run_hyperliquid_testnet_cycle(
 
     position_after = fetch_position_snapshot(info, creds["account_address"], manifest["symbol"])
     account_after = fetch_account_snapshot(info, creds["account_address"])
-    synced_state = sync_exchange_state_into_runtime_state(state_path, manifest, position_after, account_after)
+    synced_state = sync_exchange_state_into_runtime_state(
+        state_path, manifest, position_after, account_after, runtime_signal_source=runtime_signal_source
+    )
 
     if order_response is not None:
         append_order_log(
@@ -140,7 +149,7 @@ def run_hyperliquid_testnet_cycle(
                 "signal_action": result.get("action"),
                 "exchange_action": exchange_action,
                 "symbol": manifest["symbol"],
-                "signal_data_source": manifest["data_source"],
+                "signal_data_source": runtime_signal_source,
                 "requested_notional_usd": position_notional_usd,
                 "requested_size": order_response.get("requested_size"),
                 "slippage_bps": slippage_bps,
@@ -158,7 +167,8 @@ def run_hyperliquid_testnet_cycle(
         **result,
         "execution_venue": "hyperliquid_testnet",
         "exchange_action": exchange_action,
-        "signal_data_source": manifest["data_source"],
+        "research_data_source": manifest["data_source"],
+        "signal_data_source": runtime_signal_source,
         "symbol": manifest["symbol"],
         "position_notional_usd": float(position_notional_usd),
         "slippage_bps": float(slippage_bps),
@@ -171,8 +181,8 @@ def run_hyperliquid_testnet_cycle(
         "runtime_state_path": state_path,
         "runtime_state": synced_state,
         "warning": (
-            "Signal model is currently validated on "
-            f"{manifest['data_source']} data and executed here on Hyperliquid testnet."
+            "Signal model is validated on "
+            f"{manifest['data_source']} data and currently inferred on live {runtime_signal_source} bars."
         ),
     }
 

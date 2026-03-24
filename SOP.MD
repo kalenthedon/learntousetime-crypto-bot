@@ -15,7 +15,8 @@ Current operating rule:
 
 Execution venue note:
 - the approved ETH strategy is still validated on Binance Futures data
-- Hyperliquid can now be used as the paper-execution venue, but that is currently a signal-on-Binance / execute-on-Hyperliquid setup
+- Hyperliquid can now be used as the paper-execution venue
+- Hyperliquid testnet execution now uses live Hyperliquid bars for runtime inference, while Binance remains the research / backtest source of truth
 
 ## Current Strategy In Plain English
 
@@ -321,8 +322,9 @@ ktd-hl-testnet-check
 
 Practical note:
 - this tests the real exchange order/account flow
-- it does not mean the strategy itself is now validated on Hyperliquid history
-- current validation still comes from Binance ETH 1h
+- it uses Hyperliquid live bars for runtime signal generation
+- it does not mean the strategy itself is now validated on deep Hyperliquid history
+- current validation still comes from Binance ETH 1h research artifacts
 
 ## VPS Path
 

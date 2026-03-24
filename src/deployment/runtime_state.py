@@ -54,6 +54,7 @@ def append_signal_log(row: dict, path: str = SIGNAL_LOG_PATH) -> None:
         "unrealized_return_pct",
         "manifest_variant",
         "model_fold_id",
+        "runtime_data_source",
     ]
 
     def normalize_duplicate_headers() -> None:

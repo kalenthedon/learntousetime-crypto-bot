@@ -39,6 +39,7 @@ def build_status() -> dict:
         "execution_venue": state.get("execution_venue"),
         "execution_symbol": state.get("execution_symbol"),
         "signal_data_source": state.get("signal_data_source"),
+        "research_data_source": state.get("research_data_source"),
         "deployment_status": state.get("deployment_status"),
         "trade_enabled": state.get("trade_enabled"),
         "in_short_position": state.get("in_short_position"),
@@ -68,6 +69,7 @@ def render_report(status: dict) -> str:
             f" | symbol={status.get('execution_symbol') or 'n/a'}"
             f" | signal_source={status.get('signal_data_source') or 'n/a'}"
         ),
+        f"Research Source: {status.get('research_data_source') or 'n/a'}",
         (
             f"Status: {status.get('deployment_status') or 'n/a'}"
             f" | trade_enabled={status.get('trade_enabled')}"
