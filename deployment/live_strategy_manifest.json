@@ -64,8 +64,8 @@
     "tested_variant": "policy_block_bull_hold_0_cap_0.62"
   },
   "execution_side": "short",
-  "generated_at": "2026-03-24T08:15:59.251750",
-  "git_commit": "0ba3fc9f9e8226be34ef9d7fe1a33c89f75758d0",
+  "generated_at": "2026-03-24T08:23:12.873580",
+  "git_commit": "d55814bf99d6bde4879966bc850088f0be789dc4",
   "horizon_bars": 8,
   "interval": "1h",
   "label_target": "downside",
@@ -73,7 +73,7 @@
   "model_bundle_path": "deployment/live_model_bundle.joblib",
   "promotion_gate_passed": false,
   "promotion_source": "policy_baseline",
-  "run_id": "20260324_081559",
+  "run_id": "20260324_082312",
   "runtime_params": {
     "block_bull_regime": true,
     "exit_thr": 0.5,
@@ -89,7 +89,7 @@
   "trade_enabled": false,
   "validation_metrics": {
     "avg_trade_duration_hours": 6.0,
-    "execution_quality_score": -18.0,
+    "execution_quality_score": -25.0,
     "fee_drag_return_pct": 47.736298189999985,
     "max_drawdown_pct": -63.9358558961153,
     "net_pnl_per_trade": -182.02957851211073,
