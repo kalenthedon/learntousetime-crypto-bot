@@ -86,7 +86,11 @@ Open a new VS Code terminal, then use:
 - `ktd-paper-daemon`
   - keep paper trading running continuously for the approved bot
 - `ktd-paper-check`
-  - one-command paper account/position/last-signal health check
+  - readable paper account/performance/last-signal report
+- `ktd-paper-check-json`
+  - machine-readable paper report for scripts/debugging
+- `ktd-paper-report`
+  - same readable report as `ktd-paper-check`
 - `ktd-paper-signals`
   - inspect the latest paper-trading signal decisions
 - `ktd-paper-trades`
@@ -132,8 +136,19 @@ Paper-trading files:
 On each run it:
 - refreshes the market data CSV for the manifest symbol
 - runs one approved signal cycle
+- applies the manifest commission assumption
+- applies the configured paper slippage assumption
 - updates paper position state
-- records realized paper trades, fees, and equity when exits happen
+- records realized paper trades, fill prices, fees, slippage, and equity when exits happen
+
+Current paper realism defaults:
+- commission: pulled from the approved live manifest cost block
+- slippage: `5 bps` per side by default in [paper_trade_runner.py](/Users/kalenthedon/KalenTheDon/src/deployment/paper_trade_runner.py)
+
+Important:
+- cron itself does **not** model fees or slippage
+- cron is only the scheduler
+- the realism comes from the paper-trade runner logic and its assumptions
 
 ### What `ktd-paper-daemon` Does
 
@@ -166,7 +181,7 @@ Pros:
 Example cron:
 
 ```bash
-5 * * * * cd /Users/kalenthedon/KalenTheDon && ./.venv/bin/python src/deployment/paper_trade_runner.py >> deployment/paper_trade_runner.log 2>&1
+5 * * * * cd /Users/kalenthedon/KalenTheDon && ./.venv/bin/python src/deployment/paper_trade_runner.py --slippage-bps 5.0 >> deployment/paper_trade_runner.log 2>&1
 ```
 
 ### Option B: Perpetual Process
@@ -191,7 +206,7 @@ Recommended:
 Installed on this machine now:
 
 ```cron
-5 * * * * cd /Users/kalenthedon/KalenTheDon && ./.venv/bin/python src/deployment/paper_trade_runner.py >> deployment/paper_trade_runner.log 2>&1
+5 * * * * cd /Users/kalenthedon/KalenTheDon && ./.venv/bin/python src/deployment/paper_trade_runner.py --slippage-bps 5.0 >> deployment/paper_trade_runner.log 2>&1
 ```
 
 ## What To Run And Why
@@ -201,7 +216,9 @@ Installed on this machine now:
 - `ktd-paper-daemon` or the hourly scheduler
   - keeps ETH paper trading active
 - `ktd-paper-check`
-  - confirms the paper engine is updating and shows equity/position/last decision
+  - confirms the paper engine is updating and shows equity, PnL, fees, win rate, PF, and latest decision
+- `ktd-paper-check-json`
+  - same information in JSON form
 - `ktd-paper-signals`
   - confirms what the bot is deciding
 - `ktd-paper-trades`
@@ -231,6 +248,17 @@ Do not treat a strategy as operationally ready unless it clears:
 Paper trading is the bridge between:
 - “approved on research artifacts”
 - and “safe enough to consider real execution”
+
+To make paper trading more realistic:
+- keep commission and slippage assumptions explicit
+- compare paper fills against the backtest cost assumptions
+- increase slippage assumptions before risking capital
+- eventually move from local cron to an always-on server or VPS
+
+If your PC is off:
+- local cron will not run
+- true always-on trading requires a separate machine that stays on, such as a VPS, cloud VM, or dedicated server
+- local paper trading is fine for now, but live money should not depend on your laptop staying awake
 
 ## Current Recommendation
 
