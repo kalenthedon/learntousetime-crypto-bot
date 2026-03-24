@@ -20,7 +20,10 @@ from src.ml.features import make_features, make_labels
 from src.ml.walkforward_train import WalkForwardRunConfig, walk_forward_train_predict
 from src.deployment.live_inference import LIVE_MODEL_BUNDLE_PATH
 from src.deployment.live_strategy_manifest import (
+    DEPLOYMENT_MIN_MAX_DRAWDOWN_PCT,
+    DEPLOYMENT_MIN_TRADES_PER_YEAR,
     LIVE_STRATEGY_MANIFEST_PATH,
+    required_min_trades_from_metrics,
     write_live_strategy_manifest,
 )
 from src.strategies.ml_signal_strategy import MLSignalStrategy
@@ -31,6 +34,8 @@ ACTIVE_BASELINE_VARIANT = "short_only_block_bull"
 ACTIVE_POLICY_BASELINE_VARIANT = "policy_block_bull_hold_0_cap_0.62"
 LIVE_CANDIDATE_POLICY_PATH = "experiments/live_candidate_policy.json"
 EXECUTION_COST_SENSITIVITY_PATH = "experiments/execution_cost_sensitivity.csv"
+PROMOTION_MIN_RETURN_PCT = 10.0
+PROMOTION_MIN_PROFIT_FACTOR = 1.15
 
 
 def get_git_commit_hash() -> str:
@@ -277,19 +282,22 @@ def annotate_execution_policy_candidates(policy_df: pd.DataFrame) -> pd.DataFram
     baseline_score = float(baseline["execution_quality_score"])
     baseline_trades_per_year = float(baseline["trades_per_year"])
     baseline_hold_hours = float(baseline["avg_trade_duration_hours"])
-    baseline_profit_factor = float(baseline["profit_factor"])
-    baseline_drawdown = float(baseline["max_drawdown_pct"])
 
     def qualifies(row) -> bool:
+        required_min_trades = required_min_trades_from_metrics(
+            trades=row["trades"],
+            trades_per_year=row["trades_per_year"],
+        )
         return (
             row["variant"] != ACTIVE_POLICY_BASELINE_VARIANT
-            and row["trades"] >= 150
+            and row["trades"] >= required_min_trades
+            and row["trades_per_year"] >= DEPLOYMENT_MIN_TRADES_PER_YEAR
             and row["execution_quality_score"] > baseline_score
             and row["trades_per_year"] <= baseline_trades_per_year * 0.85
             and row["avg_trade_duration_hours"] >= baseline_hold_hours + 2.0
-            and row["profit_factor"] >= max(1.0, baseline_profit_factor + 0.10)
-            and row["return_pct"] >= 0.0
-            and row["max_drawdown_pct"] >= baseline_drawdown + 10.0
+            and row["profit_factor"] >= PROMOTION_MIN_PROFIT_FACTOR
+            and row["return_pct"] >= PROMOTION_MIN_RETURN_PCT
+            and row["max_drawdown_pct"] >= DEPLOYMENT_MIN_MAX_DRAWDOWN_PCT
         )
 
     x.loc[x["is_current_policy_baseline"], "promotion_status"] = "baseline"

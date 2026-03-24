@@ -1,5 +1,6 @@
 import json
 import os
+import math
 from datetime import datetime
 
 from src.deployment.short_signal_policy import validate_short_policy_params
@@ -7,7 +8,7 @@ from src.deployment.short_signal_policy import validate_short_policy_params
 
 LIVE_STRATEGY_MANIFEST_PATH = "deployment/live_strategy_manifest.json"
 LIVE_MODEL_BUNDLE_PATH = "deployment/live_model_bundle.joblib"
-DEPLOYMENT_MIN_TRADES = 150
+DEPLOYMENT_MIN_TRADES_HARD_FLOOR = 100
 DEPLOYMENT_MIN_TRADES_PER_YEAR = 20.0
 DEPLOYMENT_MAX_TRADES_PER_YEAR = 120.0
 DEPLOYMENT_MIN_AVG_HOLD_HOURS = 6.0
@@ -20,6 +21,17 @@ def _require(payload: dict, key: str):
     if key not in payload:
         raise ValueError(f"Missing required manifest field: {key}")
     return payload[key]
+
+
+def required_min_trades_from_metrics(trades: int, trades_per_year: float) -> int:
+    trades = int(trades)
+    trades_per_year = float(trades_per_year)
+    if trades <= 0 or trades_per_year <= 0:
+        return DEPLOYMENT_MIN_TRADES_HARD_FLOOR
+
+    evaluation_years = trades / trades_per_year
+    scaled_requirement = math.ceil(DEPLOYMENT_MIN_TRADES_PER_YEAR * evaluation_years)
+    return max(DEPLOYMENT_MIN_TRADES_HARD_FLOOR, int(scaled_requirement))
 
 
 def evaluate_deployment_readiness(
@@ -35,11 +47,12 @@ def evaluate_deployment_readiness(
     profit_factor = float(_require(metrics, "profit_factor"))
     max_drawdown_pct = float(_require(metrics, "max_drawdown_pct"))
     return_pct = float(_require(metrics, "return_pct"))
+    required_min_trades = required_min_trades_from_metrics(trades=trades, trades_per_year=trades_per_year)
 
     if not promotion_gate_passed:
         blockers.append("policy promotion gate did not pass")
-    if trades < DEPLOYMENT_MIN_TRADES:
-        blockers.append(f"trades {trades} < {DEPLOYMENT_MIN_TRADES}")
+    if trades < required_min_trades:
+        blockers.append(f"trades {trades} < {required_min_trades}")
     if trades_per_year < DEPLOYMENT_MIN_TRADES_PER_YEAR:
         blockers.append(
             f"trades_per_year {trades_per_year:.1f} < {DEPLOYMENT_MIN_TRADES_PER_YEAR:.1f}"
@@ -69,7 +82,8 @@ def evaluate_deployment_readiness(
         "deployment_blockers": blockers,
         "deployment_requirements": {
             "promotion_gate_must_pass": True,
-            "min_trades": DEPLOYMENT_MIN_TRADES,
+            "min_trades": required_min_trades,
+            "min_trades_hard_floor": DEPLOYMENT_MIN_TRADES_HARD_FLOOR,
             "min_trades_per_year": DEPLOYMENT_MIN_TRADES_PER_YEAR,
             "max_trades_per_year": DEPLOYMENT_MAX_TRADES_PER_YEAR,
             "min_avg_trade_duration_hours": DEPLOYMENT_MIN_AVG_HOLD_HOURS,
