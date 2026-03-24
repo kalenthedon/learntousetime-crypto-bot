@@ -28,6 +28,7 @@ class MLSignalStrategyShort(Strategy):
     block_bull_regime = False
     sideways_only = False
     require_above_ema50 = False
+    min_price_vs_ema50 = float("-inf")
 
     def init(self):
         df = self.data.df
@@ -45,6 +46,7 @@ class MLSignalStrategyShort(Strategy):
                 "block_bull_regime": self.block_bull_regime,
                 "sideways_only": self.sideways_only,
                 "require_above_ema50": self.require_above_ema50,
+                "min_price_vs_ema50": self.min_price_vs_ema50,
             }
         )
         self.short_thr = validated["short_thr"]
@@ -55,6 +57,7 @@ class MLSignalStrategyShort(Strategy):
         self.block_bull_regime = validated["block_bull_regime"]
         self.sideways_only = validated["sideways_only"]
         self.require_above_ema50 = validated["require_above_ema50"]
+        self.min_price_vs_ema50 = validated["min_price_vs_ema50"]
 
     def next(self):
         df = self.data.df
@@ -94,6 +97,7 @@ class MLSignalStrategyShort(Strategy):
                 "block_bull_regime": self.block_bull_regime,
                 "sideways_only": self.sideways_only,
                 "require_above_ema50": self.require_above_ema50,
+                "min_price_vs_ema50": self.min_price_vs_ema50,
             },
         )
 

@@ -11,6 +11,7 @@ def validate_short_policy_params(params: dict) -> dict:
     short_entry_max_prob = float(params.get("short_entry_max_prob", float("nan")))
     exit_thr = float(params.get("exit_thr", float("nan")))
     min_hold_bars = int(params.get("min_hold_bars", 0))
+    min_price_vs_ema50 = float(params.get("min_price_vs_ema50", float("-inf")))
 
     if not (0.0 <= short_thr <= 1.0):
         raise ValueError("short_thr must be within [0, 1].")
@@ -22,6 +23,8 @@ def validate_short_policy_params(params: dict) -> dict:
         raise ValueError("exit_thr must be within [0, 1].")
     if min_hold_bars < 0:
         raise ValueError("min_hold_bars must be >= 0.")
+    if min_price_vs_ema50 != min_price_vs_ema50:
+        raise ValueError("min_price_vs_ema50 must not be NaN.")
 
     return {
         "short_thr": short_thr,
@@ -32,6 +35,7 @@ def validate_short_policy_params(params: dict) -> dict:
         "block_bull_regime": bool(params.get("block_bull_regime", False)),
         "sideways_only": bool(params.get("sideways_only", False)),
         "require_above_ema50": bool(params.get("require_above_ema50", False)),
+        "min_price_vs_ema50": min_price_vs_ema50,
     }
 
 
@@ -70,6 +74,12 @@ def decide_short_signal_action(
         if price_vs_ema50 is None or price_vs_ema50 != price_vs_ema50:
             return ACTION_HOLD
         if float(price_vs_ema50) <= 0.0:
+            return ACTION_HOLD
+
+    if cfg["min_price_vs_ema50"] != float("-inf"):
+        if price_vs_ema50 is None or price_vs_ema50 != price_vs_ema50:
+            return ACTION_HOLD
+        if float(price_vs_ema50) < cfg["min_price_vs_ema50"]:
             return ACTION_HOLD
 
     if cfg["short_thr"] < probability < cfg["short_entry_max_prob"]:

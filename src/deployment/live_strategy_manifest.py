@@ -127,6 +127,7 @@ def build_live_strategy_manifest(live_policy: dict) -> dict:
             "block_bull_regime": bool(_require(params, "block_bull_regime")),
             "sideways_only": bool(_require(params, "sideways_only")),
             "require_above_ema50": bool(params.get("require_above_ema50", False)),
+            "min_price_vs_ema50": float(params.get("min_price_vs_ema50", float("-inf"))),
         },
         "validation_metrics": {
             "trades": int(_require(metrics, "trades")),

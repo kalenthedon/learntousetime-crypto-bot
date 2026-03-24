@@ -231,7 +231,7 @@ def load_policy_log() -> pd.DataFrame:
 
     numeric_cols = [
         "horizon_bars", "threshold", "short_thr", "short_entry_max_prob", "exit_thr",
-        "min_hold_bars", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
+        "min_hold_bars", "min_price_vs_ema50", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
         "trades", "exposure_pct", "buy_hold_return_pct", "commissions_paid",
         "commission_per_trade", "net_pnl_total", "net_pnl_per_trade",
         "fee_drag_return_pct", "pre_fee_return_pct_est", "pre_fee_pnl_per_trade_est",
@@ -847,6 +847,7 @@ def make_live_manifest_table(live_manifest):
             table.add_row("Cost Resilience", "not tested for current candidate")
     table.add_row("Entry Min / Max", f"{fmt_num(safe_float(runtime.get('short_thr')), 3)} / {fmt_num(safe_float(runtime.get('short_entry_max_prob')), 3)}")
     table.add_row("Exit / Hold", f"{fmt_num(safe_float(runtime.get('exit_thr')), 3)} / {runtime.get('min_hold_bars', 'nan')}")
+    table.add_row("Min Price vs EMA50", fmt_num(safe_float(runtime.get('min_price_vs_ema50')), 4))
     table.add_row(
         "Prev / Block / EMA",
         f"{runtime.get('use_prev_bar_signal')} / {runtime.get('block_bull_regime')} / {runtime.get('require_above_ema50', False)}",
@@ -1222,6 +1223,7 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
             ("Trade Enabled", str(live_manifest.get("trade_enabled", False))),
             ("Entry Min / Max", f"{fmt_float(live_manifest_runtime.get('short_thr'), 3)} / {fmt_float(live_manifest_runtime.get('short_entry_max_prob'), 3)}"),
             ("Exit / Hold", f"{fmt_float(live_manifest_runtime.get('exit_thr'), 3)} / {live_manifest_runtime.get('min_hold_bars', '')}"),
+            ("Min Price vs EMA50", fmt_float(live_manifest_runtime.get('min_price_vs_ema50'), 4)),
             (
                 "Prev / Block / EMA",
                 f"{live_manifest_runtime.get('use_prev_bar_signal')} / {live_manifest_runtime.get('block_bull_regime')} / {live_manifest_runtime.get('require_above_ema50', False)}",
