@@ -59,6 +59,7 @@ def run_signal_cycle(
             "last_shadow_signal": state.get("last_shadow_signal"),
             "trade_enabled": state.get("trade_enabled"),
             "deployment_status": state.get("deployment_status"),
+            "current_price": current_price,
         }
 
     in_short_before = bool(state.get("in_short_position", False))
@@ -171,6 +172,8 @@ def run_signal_cycle(
         "price_vs_ema50": float(inference.get("price_vs_ema50", float("nan"))),
         "vol_ratio": float(inference.get("vol_ratio", float("nan"))),
         "regime": regime,
+        "current_price": current_price,
+        "unrealized_return_pct": unrealized_return_pct,
         "manifest_variant": manifest["variant"],
         "in_short_after": in_short_after,
         "held_bars_after": held_bars_after,
