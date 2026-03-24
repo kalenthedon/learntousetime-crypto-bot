@@ -85,6 +85,8 @@ Open a new VS Code terminal, then use:
   - refresh market data and run one paper-trading cycle
 - `ktd-paper-daemon`
   - keep paper trading running continuously for the approved bot
+- `ktd-paper-check`
+  - one-command paper account/position/last-signal health check
 - `ktd-paper-signals`
   - inspect the latest paper-trading signal decisions
 - `ktd-paper-trades`
@@ -103,12 +105,14 @@ What to do:
 3. Run `ktd-dashboard` if you want the latest research summary.
 4. If paper trading should be active:
    - either start `ktd-paper-daemon`
-   - or confirm your scheduler is already running it outside VS Code
+   - or confirm the hourly cron scheduler is active outside VS Code
+5. Run `ktd-paper-check`.
 
 Why:
 - aliases are loaded automatically in new terminals from `~/.zshrc`
 - the approved manifest already exists on disk
 - the paper trader uses persistent files in `deployment/`, so it can resume state
+- `ktd-paper-check` tells you whether paper trading has actually been advancing
 
 ## Paper Trading
 
@@ -184,12 +188,20 @@ Recommended:
 - use the scheduler for reliability
 - use the daemon while actively monitoring from VS Code
 
+Installed on this machine now:
+
+```cron
+5 * * * * cd /Users/kalenthedon/KalenTheDon && ./.venv/bin/python src/deployment/paper_trade_runner.py >> deployment/paper_trade_runner.log 2>&1
+```
+
 ## What To Run And Why
 
 ### Daily / Normal Ops
 
 - `ktd-paper-daemon` or the hourly scheduler
   - keeps ETH paper trading active
+- `ktd-paper-check`
+  - confirms the paper engine is updating and shows equity/position/last decision
 - `ktd-paper-signals`
   - confirms what the bot is deciding
 - `ktd-paper-trades`

@@ -10,6 +10,7 @@ alias ktd-portability='cd "$KTD_REPO" && "$KTD_PY" experiments/scripts/run_cross
 alias ktd-signal='cd "$KTD_REPO" && "$KTD_PY" src/deployment/signal_runner.py'
 alias ktd-paper-once='cd "$KTD_REPO" && "$KTD_PY" src/deployment/paper_trade_runner.py'
 alias ktd-paper-daemon='cd "$KTD_REPO" && "$KTD_PY" src/deployment/paper_trade_daemon.py --run-immediately'
+alias ktd-paper-check='cd "$KTD_REPO" && "$KTD_PY" src/deployment/paper_trade_status.py'
 alias ktd-paper-signals='cd "$KTD_REPO" && tail -n 20 deployment/paper_signal_log.csv'
 alias ktd-paper-trades='cd "$KTD_REPO" && tail -n 20 deployment/paper_trade_log.csv'
 alias ktd-paper-state='cd "$KTD_REPO" && cat deployment/paper_runtime_state.json'
