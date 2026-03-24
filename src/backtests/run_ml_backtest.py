@@ -883,7 +883,7 @@ def print_trade_economics_summary(rows: list) -> None:
     print("================================\n")
 
 
-def build_execution_policy_runs() -> list:
+def build_execution_policy_runs(policy_run_set: str = "full") -> list:
     block_bull_base = {
         "short_thr": 0.48,
         "exit_thr": 0.50,
@@ -960,7 +960,7 @@ def build_execution_policy_runs() -> list:
         {"name": "policy_sideways_pvfloor_0p0084_hold_9_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0084}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
     ]
 
-    return [
+    runs = [
         {
             "name": spec["name"],
             "strategy_cls": MLSignalStrategyShort,
@@ -973,6 +973,34 @@ def build_execution_policy_runs() -> list:
         }
         for spec in policy_specs
     ]
+
+    if policy_run_set == "full":
+        return runs
+
+    if policy_run_set == "focused":
+        focused_names = {
+            ACTIVE_POLICY_BASELINE_VARIANT,
+            "policy_sideways_only_hold_6_band_0.49_0.70",
+            "policy_sideways_only_hold_6_band_0.50_0.70",
+            "policy_sideways_only_hold_8_band_0.50_0.70",
+            "policy_sideways_only_hold_9_band_0.49_0.70",
+            "policy_sideways_only_hold_9_band_0.50_0.70",
+            "policy_sideways_only_hold_9_band_0.52_0.70",
+            "policy_sideways_only_hold_10_band_0.50_0.70",
+            "policy_sideways_above_ema50_hold_8_band_0.49_0.70",
+            "policy_sideways_above_ema50_hold_9_band_0.49_0.70",
+            "policy_sideways_above_ema50_hold_9_band_0.50_0.70",
+            "policy_sideways_pvfloor_0p0025_hold_9_band_0.49_0.70",
+            "policy_sideways_pvfloor_0p0052_hold_9_band_0.49_0.70",
+            "policy_sideways_pvfloor_0p0067_hold_9_band_0.49_0.70",
+            "policy_sideways_pvfloor_0p0084_hold_9_band_0.49_0.70",
+        }
+        return [run for run in runs if run["name"] in focused_names]
+
+    raise ValueError(
+        f"Unsupported policy_run_set={policy_run_set}. "
+        f"Expected one of: ['full', 'focused']"
+    )
 
 def make_sideways_probability_buckets(
     merged: pd.DataFrame,
@@ -1536,6 +1564,8 @@ def run(
     model_type: str = "logreg",
     override_horizon_bars: int = None,
     override_threshold: float = None,
+    policy_run_set: str = "full",
+    skip_ablation: bool = False,
 ) -> None:
     df = load_dataset(data_source, symbol, interval, lookback_weeks)
     if df.empty:
@@ -1723,6 +1753,9 @@ def run(
         },
     },
 ]
+    if skip_ablation:
+        ablation_runs = [cfg for cfg in ablation_runs if cfg["name"] == ACTIVE_BASELINE_VARIANT]
+
     ablation_rows = []
     ablation_stats = {}
 
@@ -1754,10 +1787,12 @@ def run(
 
         print(stats_variant)
 
-    print_strategy_ablation_summary(ablation_rows)
-    print_execution_drag_summary(ablation_rows)
-    print_trade_economics_summary(ablation_rows)
-    policy_runs = build_execution_policy_runs()
+    if not skip_ablation:
+        print_strategy_ablation_summary(ablation_rows)
+        print_execution_drag_summary(ablation_rows)
+        print_trade_economics_summary(ablation_rows)
+
+    policy_runs = build_execution_policy_runs(policy_run_set=policy_run_set)
     policy_run_lookup = {cfg["name"]: cfg for cfg in policy_runs}
     policy_rows = []
 
@@ -1835,17 +1870,17 @@ def run(
 
     print(f"\nSelected variant for logging/plotting -> {selected_variant}")
 
-    bt = Backtest(
-        merged,
-        selected["strategy_cls"],
-        cash=100_000,
-        commission=commission,
-        exclusive_orders=True,
-        finalize_trades=True,
-    )
-    bt.run(**selected["params"])
     enable_plot = os.getenv("ENABLE_BACKTEST_PLOT", "").strip() == "1"
     if enable_plot:
+        bt = Backtest(
+            merged,
+            selected["strategy_cls"],
+            cash=100_000,
+            commission=commission,
+            exclusive_orders=True,
+            finalize_trades=True,
+        )
+        bt.run(**selected["params"])
         bt.plot()
     else:
         print("Backtest plot skipped. Set ENABLE_BACKTEST_PLOT=1 to generate HTML.")

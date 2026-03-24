@@ -1,6 +1,6 @@
-import itertools
 import os
 from datetime import datetime
+from typing import Optional
 
 import pandas as pd
 
@@ -137,7 +137,7 @@ def make_policy_practicality_score(df: pd.DataFrame) -> pd.Series:
     )
 
 
-def select_best_policy_for_run(run_policy: pd.DataFrame) -> pd.Series | None:
+def select_best_policy_for_run(run_policy: pd.DataFrame) -> Optional[pd.Series]:
     if run_policy.empty:
         return None
 
@@ -480,7 +480,6 @@ def run_grid():
     lookback_weeks = 250
 
     grid = [
-        ("logreg", 4, 0.0030),
         ("logreg", 6, 0.0035),
         ("logreg", 6, 0.0040),
         ("logreg", 8, 0.0040),
@@ -507,6 +506,8 @@ def run_grid():
                 model_type=model_type,
                 override_horizon_bars=horizon,
                 override_threshold=threshold,
+                policy_run_set="focused",
+                skip_ablation=True,
             )
             print_run_snapshot()
 
