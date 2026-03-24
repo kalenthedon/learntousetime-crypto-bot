@@ -123,6 +123,7 @@ def build_live_strategy_manifest(live_policy: dict) -> dict:
             "short_entry_max_prob": float(_require(params, "short_entry_max_prob")),
             "exit_thr": float(_require(params, "exit_thr")),
             "min_hold_bars": int(_require(params, "min_hold_bars")),
+            "max_hold_bars": int(params.get("max_hold_bars", -1)),
             "use_prev_bar_signal": bool(_require(params, "use_prev_bar_signal")),
             "block_bull_regime": bool(_require(params, "block_bull_regime")),
             "sideways_only": bool(_require(params, "sideways_only")),

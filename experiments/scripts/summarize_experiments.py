@@ -231,7 +231,7 @@ def load_policy_log() -> pd.DataFrame:
 
     numeric_cols = [
         "horizon_bars", "threshold", "short_thr", "short_entry_max_prob", "exit_thr",
-        "min_hold_bars", "min_price_vs_ema50", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
+        "min_hold_bars", "max_hold_bars", "min_price_vs_ema50", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
         "trades", "exposure_pct", "buy_hold_return_pct", "commissions_paid",
         "commission_per_trade", "net_pnl_total", "net_pnl_per_trade",
         "fee_drag_return_pct", "pre_fee_return_pct_est", "pre_fee_pnl_per_trade_est",
@@ -369,6 +369,10 @@ def make_run_table(row, title):
         table.add_row("Config", "Short Exit Prob", fmt_num(row.get("strategy_exit_prob", float("nan")), 3))
     if "strategy_min_hold_bars" in row.index:
         table.add_row("Config", "Min Hold Bars", str(int(row["strategy_min_hold_bars"])) if not pd.isna(row.get("strategy_min_hold_bars")) else "nan")
+    if "strategy_max_hold_bars" in row.index:
+        max_hold = row.get("strategy_max_hold_bars")
+        max_hold_text = "none" if pd.isna(max_hold) or int(max_hold) == -1 else str(int(max_hold))
+        table.add_row("Config", "Max Hold Bars", max_hold_text)
     if "strategy_use_prev_bar_signal" in row.index:
         table.add_row("Config", "Use Prev Bar Signal", str(row.get("strategy_use_prev_bar_signal", "")))
     table.add_row(
@@ -846,7 +850,10 @@ def make_live_manifest_table(live_manifest):
         else:
             table.add_row("Cost Resilience", "not tested for current candidate")
     table.add_row("Entry Min / Max", f"{fmt_num(safe_float(runtime.get('short_thr')), 3)} / {fmt_num(safe_float(runtime.get('short_entry_max_prob')), 3)}")
+    max_hold = runtime.get("max_hold_bars", -1)
+    max_hold_text = "none" if safe_float(max_hold) == -1 else str(max_hold)
     table.add_row("Exit / Hold", f"{fmt_num(safe_float(runtime.get('exit_thr')), 3)} / {runtime.get('min_hold_bars', 'nan')}")
+    table.add_row("Max Hold Bars", max_hold_text)
     table.add_row("Min Price vs EMA50", fmt_num(safe_float(runtime.get('min_price_vs_ema50')), 4))
     table.add_row(
         "Prev / Block / EMA",
@@ -1223,6 +1230,7 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
             ("Trade Enabled", str(live_manifest.get("trade_enabled", False))),
             ("Entry Min / Max", f"{fmt_float(live_manifest_runtime.get('short_thr'), 3)} / {fmt_float(live_manifest_runtime.get('short_entry_max_prob'), 3)}"),
             ("Exit / Hold", f"{fmt_float(live_manifest_runtime.get('exit_thr'), 3)} / {live_manifest_runtime.get('min_hold_bars', '')}"),
+            ("Max Hold Bars", "none" if safe_float(live_manifest_runtime.get('max_hold_bars')) == -1 else str(live_manifest_runtime.get('max_hold_bars', ''))),
             ("Min Price vs EMA50", fmt_float(live_manifest_runtime.get('min_price_vs_ema50'), 4)),
             (
                 "Prev / Block / EMA",
@@ -1367,7 +1375,7 @@ def main():
     numeric_cols = [
         "commission", "lookback_weeks", "horizon_bars", "threshold", "train_size", "test_size", "step_size",
         "purge_size", "embargo_size", "calibrator_val_frac", "strategy_short_entry_min_prob",
-        "strategy_short_entry_max_prob", "strategy_exit_prob", "strategy_min_hold_bars", "rows_backtest", "oos_auc",
+        "strategy_short_entry_max_prob", "strategy_exit_prob", "strategy_min_hold_bars", "strategy_max_hold_bars", "rows_backtest", "oos_auc",
         "oos_auc_inverted", "oos_logloss", "buy_hold_return_pct", "return_over_bh",
         "score_ret_dd", "return_pct", "max_drawdown_pct", "sharpe",
         "profit_factor", "trades", "exposure_pct", "commissions_paid", "equity_final"

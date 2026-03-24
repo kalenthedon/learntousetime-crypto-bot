@@ -23,6 +23,7 @@ class MLSignalStrategyShort(Strategy):
     short_entry_max_prob = 0.62
     exit_thr = 0.50
     min_hold_bars = 0
+    max_hold_bars = -1
     use_prev_bar_signal = True
 
     block_bull_regime = False
@@ -42,6 +43,7 @@ class MLSignalStrategyShort(Strategy):
                 "short_entry_max_prob": self.short_entry_max_prob,
                 "exit_thr": self.exit_thr,
                 "min_hold_bars": self.min_hold_bars,
+                "max_hold_bars": self.max_hold_bars,
                 "use_prev_bar_signal": self.use_prev_bar_signal,
                 "block_bull_regime": self.block_bull_regime,
                 "sideways_only": self.sideways_only,
@@ -53,6 +55,7 @@ class MLSignalStrategyShort(Strategy):
         self.short_entry_max_prob = validated["short_entry_max_prob"]
         self.exit_thr = validated["exit_thr"]
         self.min_hold_bars = validated["min_hold_bars"]
+        self.max_hold_bars = validated["max_hold_bars"]
         self.use_prev_bar_signal = validated["use_prev_bar_signal"]
         self.block_bull_regime = validated["block_bull_regime"]
         self.sideways_only = validated["sideways_only"]
@@ -93,6 +96,7 @@ class MLSignalStrategyShort(Strategy):
                 "short_entry_max_prob": self.short_entry_max_prob,
                 "exit_thr": self.exit_thr,
                 "min_hold_bars": self.min_hold_bars,
+                "max_hold_bars": self.max_hold_bars,
                 "use_prev_bar_signal": self.use_prev_bar_signal,
                 "block_bull_regime": self.block_bull_regime,
                 "sideways_only": self.sideways_only,
