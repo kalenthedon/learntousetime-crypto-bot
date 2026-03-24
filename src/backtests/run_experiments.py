@@ -1,4 +1,5 @@
 import itertools
+import os
 from datetime import datetime
 
 import pandas as pd
@@ -6,6 +7,8 @@ import pandas as pd
 from src.backtests.run_ml_backtest import run
 
 EXP_PATH = "experiments/experiment_log.csv"
+POLICY_PATH = "experiments/execution_policy_diagnostics.csv"
+LABEL_SWEEP_SUMMARY_PATH = "experiments/label_geometry_search.csv"
 
 
 def safe_num(x):
@@ -60,6 +63,133 @@ def load_experiment_log() -> pd.DataFrame:
         df["auc_gap"] = df["oos_auc"] - df["oos_auc_inverted"]
 
     return annotate_experiment_semantics(df)
+
+
+def load_policy_log() -> pd.DataFrame:
+    try:
+        df = pd.read_csv(POLICY_PATH)
+    except Exception as e:
+        print(f"⚠️ Could not read policy log: {e}")
+        return pd.DataFrame()
+
+    if df.empty:
+        return df
+
+    numeric_cols = [
+        "horizon_bars",
+        "threshold",
+        "short_thr",
+        "short_entry_max_prob",
+        "exit_thr",
+        "min_hold_bars",
+        "min_price_vs_ema50",
+        "return_pct",
+        "max_drawdown_pct",
+        "sharpe",
+        "profit_factor",
+        "trades",
+        "exposure_pct",
+        "buy_hold_return_pct",
+        "commissions_paid",
+        "commission_per_trade",
+        "net_pnl_total",
+        "net_pnl_per_trade",
+        "fee_drag_return_pct",
+        "pre_fee_return_pct_est",
+        "pre_fee_pnl_per_trade_est",
+        "avg_trade_duration_hours",
+        "trades_per_year",
+        "execution_quality_score",
+    ]
+
+    for col in numeric_cols:
+        if col in df.columns:
+            df[col] = safe_num(df[col])
+
+    bool_cols = [
+        "use_prev_bar_signal",
+        "block_bull_regime",
+        "sideways_only",
+        "require_above_ema50",
+        "passes_promotion_gate",
+        "is_recommended_candidate",
+        "is_current_policy_baseline",
+    ]
+    for col in bool_cols:
+        if col in df.columns:
+            df[col] = df[col].fillna(False).astype(bool)
+
+    return df
+
+
+def make_policy_practicality_score(df: pd.DataFrame) -> pd.Series:
+    if df.empty:
+        return pd.Series(dtype=float)
+
+    x = df.copy()
+    return (
+        x["trades"].fillna(0) * 4.0
+        + x["trades_per_year"].fillna(0) * 6.0
+        + x["return_pct"].clip(lower=0).fillna(0) * 1.5
+        + (x["profit_factor"].fillna(0) - 1.0).clip(lower=0) * 80.0
+        + x["max_drawdown_pct"].clip(lower=-25.0).fillna(-25.0) * 1.0
+        - x["fee_drag_return_pct"].fillna(0) * 1.25
+    )
+
+
+def select_best_policy_for_run(run_policy: pd.DataFrame) -> pd.Series | None:
+    if run_policy.empty:
+        return None
+
+    x = run_policy.copy()
+    x["practicality_score"] = make_policy_practicality_score(x)
+
+    strong_mask = (
+        (x["return_pct"].fillna(-1e9) > 0.0)
+        & (x["profit_factor"].fillna(0.0) >= 1.05)
+        & (x["max_drawdown_pct"].fillna(-1e9) >= -25.0)
+        & (x["avg_trade_duration_hours"].fillna(0.0) >= 6.0)
+    )
+
+    candidate_pool = x[strong_mask].copy()
+    if candidate_pool.empty:
+        candidate_pool = x.copy()
+
+    ranked = candidate_pool.sort_values(
+        [
+            "practicality_score",
+            "trades",
+            "trades_per_year",
+            "return_pct",
+            "profit_factor",
+            "max_drawdown_pct",
+        ],
+        ascending=[False, False, False, False, False, False],
+    )
+    if ranked.empty:
+        return None
+    return ranked.iloc[0]
+
+
+def append_label_sweep_row(row: dict, output_path: str = LABEL_SWEEP_SUMMARY_PATH) -> None:
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    incoming = pd.DataFrame([row])
+    if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
+        try:
+            existing = pd.read_csv(output_path)
+            all_cols = list(existing.columns)
+            for col in incoming.columns:
+                if col not in all_cols:
+                    all_cols.append(col)
+            existing = existing.reindex(columns=all_cols)
+            incoming = incoming.reindex(columns=all_cols)
+            out = pd.concat([existing, incoming], ignore_index=True)
+        except Exception:
+            out = incoming
+    else:
+        out = incoming
+
+    out.to_csv(output_path, index=False)
 
 
 def classify_strategy_mode(row: pd.Series) -> str:
@@ -297,6 +427,47 @@ def print_label_comparison(df: pd.DataFrame) -> None:
     print("================================\n")
 
 
+def print_policy_search_leaderboard(policy_df: pd.DataFrame, top_n: int = 12) -> None:
+    print("\n=== POLICY SEARCH LEADERBOARD ===")
+    if policy_df.empty or "run_id" not in policy_df.columns:
+        print("No policy rows available.")
+        print("=================================\n")
+        return
+
+    winners = []
+    for _, snapshot in policy_df.groupby("run_id", sort=False):
+        best = select_best_policy_for_run(snapshot)
+        if best is not None:
+            winners.append(best.to_dict())
+
+    if not winners:
+        print("No policy winners found.")
+        print("=================================\n")
+        return
+
+    x = pd.DataFrame(winners)
+    x = x.sort_values(
+        ["practicality_score", "trades", "return_pct", "profit_factor"],
+        ascending=[False, False, False, False],
+    ).head(top_n)
+
+    for _, row in x.iterrows():
+        print(
+            f"run={row.get('run_id')} | "
+            f"model={row.get('model', 'n/a')} | "
+            f"h={int(row['horizon_bars'])} thr={row['threshold']} | "
+            f"variant={row['variant']} | "
+            f"score={row['practicality_score']:.1f} | "
+            f"trades={int(row['trades'])} | "
+            f"trades/yr={row['trades_per_year']:.1f} | "
+            f"ret={row['return_pct']:.2f}% | "
+            f"pf={row['profit_factor']:.3f} | "
+            f"dd={row['max_drawdown_pct']:.2f}% | "
+            f"fee_drag={row['fee_drag_return_pct']:.2f}%"
+        )
+    print("=================================\n")
+
+
 def run_grid():
     """
     Runs a small label comparison grid.
@@ -308,17 +479,14 @@ def run_grid():
     data_source = "binance_futures"
     lookback_weeks = 250
 
-    # current primary + secondary label candidates
-    horizons = [8, 12]
-    thresholds = [0.005, 0.004]
-    model_types = ["logreg"]
-
-    # explicit candidate set only
-    candidate_pairs = {(8, 0.005), (12, 0.004)}
     grid = [
-        (model_type, horizon, threshold)
-        for model_type, horizon, threshold in itertools.product(model_types, horizons, thresholds)
-        if (horizon, threshold) in candidate_pairs
+        ("logreg", 4, 0.0030),
+        ("logreg", 6, 0.0035),
+        ("logreg", 6, 0.0040),
+        ("logreg", 8, 0.0040),
+        ("logreg", 8, 0.0050),
+        ("logreg", 10, 0.0040),
+        ("logreg", 12, 0.0040),
     ]
 
     total = len(grid)
@@ -341,13 +509,69 @@ def run_grid():
                 override_threshold=threshold,
             )
             print_run_snapshot()
+
+            exp = load_experiment_log()
+            policy = load_policy_log()
+            if exp.empty or policy.empty:
+                continue
+
+            exp_latest = exp.sort_values("timestamp", ascending=False).iloc[0]
+            latest_run_id = str(exp_latest.get("run_id", ""))
+            run_policy = policy[policy["run_id"].astype(str) == latest_run_id].copy()
+            best_policy = select_best_policy_for_run(run_policy)
+            if best_policy is None:
+                continue
+
+            sweep_row = {
+                "timestamp": datetime.utcnow().isoformat(),
+                "run_id": latest_run_id,
+                "git_commit": exp_latest.get("git_commit", ""),
+                "data_source": exp_latest.get("data_source", data_source),
+                "symbol": exp_latest.get("symbol", symbol),
+                "interval": exp_latest.get("interval", interval),
+                "model": exp_latest.get("model", model_type),
+                "lookback_weeks": exp_latest.get("lookback_weeks", lookback_weeks),
+                "horizon_bars": exp_latest.get("horizon_bars", horizon),
+                "threshold": exp_latest.get("threshold", threshold),
+                "oos_auc": exp_latest.get("oos_auc"),
+                "oos_auc_inverted": exp_latest.get("oos_auc_inverted"),
+                "auc_gap": exp_latest.get("auc_gap"),
+                "oos_logloss": exp_latest.get("oos_logloss"),
+                "selected_variant": exp_latest.get("selected_variant", ""),
+                "best_policy_variant": best_policy.get("variant"),
+                "best_policy_practicality_score": best_policy.get("practicality_score"),
+                "best_policy_return_pct": best_policy.get("return_pct"),
+                "best_policy_profit_factor": best_policy.get("profit_factor"),
+                "best_policy_max_drawdown_pct": best_policy.get("max_drawdown_pct"),
+                "best_policy_trades": best_policy.get("trades"),
+                "best_policy_trades_per_year": best_policy.get("trades_per_year"),
+                "best_policy_avg_trade_duration_hours": best_policy.get("avg_trade_duration_hours"),
+                "best_policy_fee_drag_return_pct": best_policy.get("fee_drag_return_pct"),
+                "best_policy_short_thr": best_policy.get("short_thr"),
+                "best_policy_short_entry_max_prob": best_policy.get("short_entry_max_prob"),
+                "best_policy_min_hold_bars": best_policy.get("min_hold_bars"),
+                "best_policy_require_above_ema50": best_policy.get("require_above_ema50"),
+                "best_policy_min_price_vs_ema50": best_policy.get("min_price_vs_ema50"),
+            }
+            append_label_sweep_row(sweep_row)
+            print(
+                "Best practical policy -> "
+                f"{best_policy.get('variant')} | "
+                f"trades={int(best_policy.get('trades', 0))} | "
+                f"trades/yr={float(best_policy.get('trades_per_year', float('nan'))):.1f} | "
+                f"ret={float(best_policy.get('return_pct', float('nan'))):.2f}% | "
+                f"pf={float(best_policy.get('profit_factor', float('nan'))):.3f} | "
+                f"dd={float(best_policy.get('max_drawdown_pct', float('nan'))):.2f}%"
+            )
         except Exception as e:
             print(f"❌ Run failed: {e}")
 
     df = load_experiment_log()
+    policy = load_policy_log()
     leaderboard = make_research_leaderboard(df)
     print_research_leaderboard(leaderboard)
     print_label_comparison(df)
+    print_policy_search_leaderboard(policy)
 
 
 if __name__ == "__main__":

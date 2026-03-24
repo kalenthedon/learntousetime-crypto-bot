@@ -1173,6 +1173,7 @@ def log_experiment(config: dict, metrics: dict, log_path: str = "experiments/exp
     os.makedirs(os.path.dirname(log_path), exist_ok=True)
 
     fieldnames = [
+        "run_id",
         "timestamp",
         "git_commit",
         "data_source",
@@ -1860,6 +1861,7 @@ def run(
     buy_hold_return_pct = float(stats["Buy & Hold Return [%]"])
 
     config = {
+        "run_id": run_id,
         "git_commit": git_commit,
         "data_source": data_source,
         "symbol": symbol,
