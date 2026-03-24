@@ -1029,6 +1029,7 @@ def make_execution_policy_table(policy: pd.DataFrame):
     table.add_column("Hold", justify="right")
     table.add_column("Band", justify="right")
     table.add_column("Score", justify="right")
+    table.add_column("Return", justify="right")
     table.add_column("Trades/Yr", justify="right")
     table.add_column("Comm/Trade", justify="right")
     table.add_column("Avg Hold h", justify="right")
@@ -1038,7 +1039,7 @@ def make_execution_policy_table(policy: pd.DataFrame):
     policy_latest = latest_policy_snapshot(policy)
 
     if policy_latest.empty:
-        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
         return table
 
     policy_latest = policy_latest.sort_values(
@@ -1055,6 +1056,7 @@ def make_execution_policy_table(policy: pd.DataFrame):
             str(int(row["min_hold_bars"])),
             f"{fmt_num(row['short_thr'], 2)}-{fmt_num(row['short_entry_max_prob'], 2)}",
             fmt_num(row["execution_quality_score"], 1),
+            style_return(row["return_pct"])[0],
             fmt_num(row["trades_per_year"], 1),
             f"${fmt_num(row['commission_per_trade'], 2)}",
             fmt_num(row["avg_trade_duration_hours"], 1),
