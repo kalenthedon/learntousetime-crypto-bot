@@ -18,6 +18,7 @@ FOLD_PATH = "experiments/fold_diagnostics.csv"
 POLICY_PATH = "experiments/execution_policy_diagnostics.csv"
 LIVE_POLICY_PATH = "experiments/live_candidate_policy.json"
 LIVE_MANIFEST_PATH = "deployment/live_strategy_manifest.json"
+CROSS_MARKET_PATH = "experiments/cross_market_diagnostics.csv"
 
 console = Console()
 
@@ -935,6 +936,49 @@ def make_live_manifest_table(live_manifest):
     return table
 
 
+def make_cross_market_table(cross_market: pd.DataFrame):
+    table = Table(
+        title="Cross-Market Portability",
+        title_style="bold cyan",
+        box=box.ROUNDED,
+        show_lines=True,
+        expand=True,
+    )
+    table.add_column("Market", style="bold white")
+    table.add_column("Source", style="white")
+    table.add_column("AUC", justify="right")
+    table.add_column("Return", justify="right")
+    table.add_column("PF", justify="right")
+    table.add_column("DD", justify="right")
+    table.add_column("Trades/Yr", justify="right")
+    table.add_column("Seg >=0", justify="right")
+    table.add_column("Recent Min Ret", justify="right")
+    table.add_column("Recent Min PF", justify="right")
+
+    if cross_market is None or cross_market.empty:
+        table.add_row("missing", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+        return table
+
+    latest_run_id = str(cross_market["run_id"].iloc[-1])
+    latest = cross_market[cross_market["run_id"].astype(str) == latest_run_id].copy()
+    latest = latest.sort_values(["symbol", "data_source"], ascending=[True, True])
+
+    for _, row in latest.iterrows():
+        table.add_row(
+            str(row.get("symbol", "")),
+            str(row.get("data_source", "")),
+            style_auc(row.get("oos_auc"))[0],
+            style_return(row.get("return_pct"))[0],
+            style_pf(row.get("profit_factor"))[0],
+            style_dd(row.get("max_drawdown_pct"))[0],
+            fmt_num(safe_float(row.get("trades_per_year")), 1),
+            fmt_num(safe_float(row.get("non_negative_segment_share")) * 100.0, 1) + "%",
+            fmt_pct(safe_float(row.get("recent_min_return_pct")), 2),
+            fmt_num(safe_float(row.get("recent_min_profit_factor")), 3),
+        )
+    return table
+
+
 def make_execution_policy_table(policy: pd.DataFrame):
     table = Table(
         title="Execution Policy Leaderboard",
@@ -1479,6 +1523,7 @@ def main():
     policy = load_policy_log()
     live_policy = load_live_policy()
     live_manifest = load_live_manifest()
+    cross_market = pd.read_csv(CROSS_MARKET_PATH) if Path(CROSS_MARKET_PATH).exists() else pd.DataFrame()
 
     numeric_cols = [
         "commission", "lookback_weeks", "horizon_bars", "threshold", "train_size", "test_size", "step_size",
@@ -1519,6 +1564,7 @@ def main():
     console.print(make_research_focus_table(exp))
     console.print(make_live_candidate_table(live_policy))
     console.print(make_live_manifest_table(live_manifest))
+    console.print(make_cross_market_table(cross_market))
     console.print(make_execution_policy_summary_table(policy))
     console.print(make_execution_policy_table(policy))
     console.print(make_best_signal_by_regime_table(exp))

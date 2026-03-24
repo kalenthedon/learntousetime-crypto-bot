@@ -885,6 +885,7 @@ def evaluate_temporal_stability(
     variant: str,
     params: dict,
     commission: float,
+    cash: float = 100_000,
     segment_count: int = 6,
 ) -> pd.DataFrame:
     if merged.empty or segment_count <= 0:
@@ -906,7 +907,7 @@ def evaluate_temporal_stability(
         bt = Backtest(
             seg,
             strategy_cls,
-            cash=100_000,
+            cash=cash,
             commission=commission,
             exclusive_orders=True,
             finalize_trades=True,
@@ -929,6 +930,7 @@ def evaluate_recent_windows(
     variant: str,
     params: dict,
     commission: float,
+    cash: float = 100_000,
     trailing_weeks: list[int] = None,
 ) -> pd.DataFrame:
     if merged.empty:
@@ -949,7 +951,7 @@ def evaluate_recent_windows(
         bt = Backtest(
             window_df,
             strategy_cls,
-            cash=100_000,
+            cash=cash,
             commission=commission,
             exclusive_orders=True,
             finalize_trades=True,
