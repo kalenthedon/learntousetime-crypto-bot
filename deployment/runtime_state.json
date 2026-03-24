@@ -1,0 +1,14 @@
+{
+  "deployment_status": "shadow",
+  "held_bars": 0,
+  "in_short_position": false,
+  "last_bar_timestamp": "2026-03-24 07:00:00+00:00",
+  "last_probability": 0.5096200085307337,
+  "last_probability_raw": 0.4072031955096055,
+  "last_shadow_signal": "hold",
+  "last_signal": "hold",
+  "manifest_variant": "policy_sideways_only_hold_6_cap_0.62",
+  "model_fold_id": 56,
+  "trade_enabled": false,
+  "updated_at": "2026-03-24T07:49:56.868764"
+}

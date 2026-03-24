@@ -151,12 +151,6 @@ def fetch_history_paginated(
 
         candles = fetch_candles_window(symbol, interval, start_dt, end_dt, session=session)
         df = candles_to_df(candles)
-        if not df.empty:
-         print(
-            f"DEBUG: rows={len(df)}, "
-            f"min={df.index.min()}, "
-            f"max={df.index.max()}"
-    )
 
         if df.empty:
             print("No more data returned by API (empty). Stopping.")

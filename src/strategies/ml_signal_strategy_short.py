@@ -1,5 +1,11 @@
 import numpy as np
 from backtesting import Strategy
+from src.deployment.short_signal_policy import (
+    ACTION_ENTER_SHORT,
+    ACTION_EXIT_SHORT,
+    decide_short_signal_action,
+    validate_short_policy_params,
+)
 
 
 class MLSignalStrategyShort(Strategy):
@@ -14,7 +20,9 @@ class MLSignalStrategyShort(Strategy):
     """
 
     short_thr = 0.48
+    short_entry_max_prob = 0.62
     exit_thr = 0.50
+    min_hold_bars = 0
     use_prev_bar_signal = True
 
     block_bull_regime = False
@@ -24,6 +32,25 @@ class MLSignalStrategyShort(Strategy):
         df = self.data.df
         self.prob_col = "proba_cal" if "proba_cal" in df.columns else "proba_raw"
         self.has_market_regime = "market_regime" in df.columns
+        self.entry_bar = None
+        validated = validate_short_policy_params(
+            {
+                "short_thr": self.short_thr,
+                "short_entry_max_prob": self.short_entry_max_prob,
+                "exit_thr": self.exit_thr,
+                "min_hold_bars": self.min_hold_bars,
+                "use_prev_bar_signal": self.use_prev_bar_signal,
+                "block_bull_regime": self.block_bull_regime,
+                "sideways_only": self.sideways_only,
+            }
+        )
+        self.short_thr = validated["short_thr"]
+        self.short_entry_max_prob = validated["short_entry_max_prob"]
+        self.exit_thr = validated["exit_thr"]
+        self.min_hold_bars = validated["min_hold_bars"]
+        self.use_prev_bar_signal = validated["use_prev_bar_signal"]
+        self.block_bull_regime = validated["block_bull_regime"]
+        self.sideways_only = validated["sideways_only"]
 
     def next(self):
         df = self.data.df
@@ -40,21 +67,31 @@ class MLSignalStrategyShort(Strategy):
         if self.has_market_regime:
             regime = str(df["market_regime"].iloc[idx]).lower()
 
+        if not self.position and self.entry_bar is not None:
+            self.entry_bar = None
+
         # exits always allowed
-        if self.position:
-            if self.position.is_short and p < self.exit_thr:
-                self.position.close()
+        held_bars = 0 if self.entry_bar is None else len(df) - self.entry_bar
+        action = decide_short_signal_action(
+            probability=p,
+            regime=regime,
+            in_short_position=bool(self.position and self.position.is_short),
+            held_bars=held_bars,
+            params={
+                "short_thr": self.short_thr,
+                "short_entry_max_prob": self.short_entry_max_prob,
+                "exit_thr": self.exit_thr,
+                "min_hold_bars": self.min_hold_bars,
+                "use_prev_bar_signal": self.use_prev_bar_signal,
+                "block_bull_regime": self.block_bull_regime,
+                "sideways_only": self.sideways_only,
+            },
+        )
+
+        if action == ACTION_EXIT_SHORT and self.position and self.position.is_short:
+            self.position.close()
             return
 
-        if (self.block_bull_regime or self.sideways_only) and regime is None:
-            return
-
-        if self.sideways_only and regime != "sideways":
-            return
-
-        if self.block_bull_regime and regime == "bull":
-            return
-
-        # short-only entry: high downside probability
-        if 0.48 < p < 0.62:
+        if action == ACTION_ENTER_SHORT and not self.position:
+            self.entry_bar = len(df)
             self.sell()

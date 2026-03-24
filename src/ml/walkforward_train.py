@@ -10,6 +10,7 @@ import pandas as pd
 
 from sklearn.base import BaseEstimator
 from sklearn.calibration import CalibratedClassifierCV
+from sklearn.frozen import FrozenEstimator
 
 from src.validation.purged_cv import (
     PurgedWalkForwardConfig,
@@ -43,6 +44,8 @@ class WalkForwardRunConfig:
     # Persistence
     save_models: bool = False
     model_dir: str = "models"
+    save_latest_model_bundle: bool = False
+    latest_model_path: str = "deployment/live_model_bundle.joblib"
 
 
 def _is_lightgbm_model(model: BaseEstimator) -> bool:
@@ -167,6 +170,7 @@ def walk_forward_train_predict(
     out_index = df[time_col] if time_col is not None else df.index
     preds_out: List[pd.DataFrame] = []
     fold_diags: List[Dict[str, Any]] = []
+    latest_model_artifact: Optional[Dict[str, Any]] = None
 
     os.makedirs(cfg.model_dir, exist_ok=True)
 
@@ -212,7 +216,10 @@ def walk_forward_train_predict(
             X_cal = X.iloc[cal_idx]
             y_cal = y.iloc[cal_idx]
 
-            calibrator = CalibratedClassifierCV(model, method=cfg.calibrator_method, cv="prefit")
+            calibrator = CalibratedClassifierCV(
+                FrozenEstimator(model),
+                method=cfg.calibrator_method,
+            )
             calibrator.fit(X_cal, y_cal)
             proba_cal = calibrator.predict_proba(X_test)[:, 1]
 
@@ -221,6 +228,16 @@ def walk_forward_train_predict(
                     {"model": model, "calibrator": calibrator, "cfg": cfg, "fold_id": fold_id},
                     os.path.join(cfg.model_dir, f"fold_{fold_id:03d}.joblib"),
                 )
+
+            latest_model_artifact = {
+                "model": model,
+                "calibrator": calibrator,
+                "cfg": cfg,
+                "fold_id": fold_id,
+                "feature_cols": list(cfg.feature_cols),
+                "label_col": cfg.label_col,
+                "uses_calibrator": True,
+            }
 
             fold_df = pd.DataFrame(
                 {
@@ -237,6 +254,15 @@ def walk_forward_train_predict(
                     {"model": model, "cfg": cfg, "fold_id": fold_id},
                     os.path.join(cfg.model_dir, f"fold_{fold_id:03d}.joblib"),
                 )
+
+            latest_model_artifact = {
+                "model": model,
+                "cfg": cfg,
+                "fold_id": fold_id,
+                "feature_cols": list(cfg.feature_cols),
+                "label_col": cfg.label_col,
+                "uses_calibrator": False,
+            }
 
             fold_df = pd.DataFrame(
                 {
@@ -315,5 +341,13 @@ def walk_forward_train_predict(
         "fold_diags": fold_diags,
         "n_preds": int(len(pred_df)),
     }
+
+    if cfg.save_latest_model_bundle and latest_model_artifact is not None:
+        bundle_dir = os.path.dirname(cfg.latest_model_path)
+        if bundle_dir:
+            os.makedirs(bundle_dir, exist_ok=True)
+        joblib.dump(latest_model_artifact, cfg.latest_model_path)
+        diag["latest_model_path"] = cfg.latest_model_path
+        diag["latest_model_fold_id"] = latest_model_artifact["fold_id"]
 
     return pred_df, diag

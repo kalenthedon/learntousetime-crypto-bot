@@ -25,6 +25,10 @@ def load_experiment_log() -> pd.DataFrame:
     numeric_cols = [
         "horizon_bars",
         "threshold",
+        "strategy_short_entry_min_prob",
+        "strategy_short_entry_max_prob",
+        "strategy_exit_prob",
+        "strategy_min_hold_bars",
         "oos_auc",
         "oos_auc_inverted",
         "oos_logloss",
@@ -55,7 +59,38 @@ def load_experiment_log() -> pd.DataFrame:
     if "oos_auc" in df.columns and "oos_auc_inverted" in df.columns:
         df["auc_gap"] = df["oos_auc"] - df["oos_auc_inverted"]
 
-    return df
+    return annotate_experiment_semantics(df)
+
+
+def classify_strategy_mode(row: pd.Series) -> str:
+    execution_side = str(row.get("execution_side", "")).strip().lower()
+    label_target = str(row.get("label_target", "")).strip().lower()
+
+    if execution_side == "short" and label_target == "downside":
+        return "short_downside_baseline"
+    if execution_side == "long" and label_target == "downside":
+        return "long_inverse_experiment"
+    if execution_side or label_target:
+        return "other_labeled"
+    return "legacy_unknown"
+
+
+def annotate_experiment_semantics(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return df
+
+    x = df.copy()
+    x["strategy_mode"] = x.apply(classify_strategy_mode, axis=1)
+    x["is_active_baseline"] = x["strategy_mode"] == "short_downside_baseline"
+    return x
+
+
+def filter_active_baseline(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty or "is_active_baseline" not in df.columns:
+        return df
+
+    baseline = df[df["is_active_baseline"]].copy()
+    return baseline if not baseline.empty else df
 
 
 def print_run_snapshot():
@@ -90,6 +125,10 @@ def print_run_snapshot():
     print(f"timestamp      : {latest.get('timestamp')}")
     print(f"source/model   : {latest.get('data_source')} / {latest.get('model')}")
     print(f"market         : {latest.get('symbol')} {latest.get('interval')}")
+    if "selected_variant" in latest.index:
+        print(f"variant        : {latest.get('selected_variant', 'unknown')}")
+    if "strategy_mode" in latest.index:
+        print(f"mode           : {latest.get('strategy_mode', 'legacy_unknown')}")
     print(f"horizon/thresh : {latest.get('horizon_bars')} / {latest.get('threshold')}")
     print(f"OOS AUC        : {auc:.4f}" if pd.notna(auc) else "OOS AUC        : nan")
     print(f"OOS invAUC     : {inv_auc:.4f}" if pd.notna(inv_auc) else "OOS invAUC     : nan")
@@ -116,7 +155,7 @@ def make_research_leaderboard(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
         return df
 
-    x = df.copy()
+    x = filter_active_baseline(df.copy())
 
     # practical trust filters
     if "fold_count" in x.columns:
@@ -149,6 +188,8 @@ def make_research_leaderboard(df: pd.DataFrame) -> pd.DataFrame:
         "timestamp",
         "data_source",
         "model",
+        "selected_variant",
+        "strategy_mode",
         "symbol",
         "interval",
         "horizon_bars",
@@ -185,6 +226,7 @@ def print_research_leaderboard(df: pd.DataFrame) -> None:
     for _, row in df.iterrows():
         print(
             f"{row.get('timestamp')} | "
+            f"mode={row.get('strategy_mode', 'legacy_unknown')} | "
             f"h={int(row['horizon_bars'])} thr={row['threshold']} | "
             f"auc={row['oos_auc']:.4f} | "
             f"inv={row['oos_auc_inverted']:.4f} | "
@@ -215,7 +257,8 @@ def print_label_comparison(df: pd.DataFrame) -> None:
             return
 
     grouped = (
-        df.groupby(["horizon_bars", "threshold"], dropna=False)
+        filter_active_baseline(df)
+        .groupby(["horizon_bars", "threshold"], dropna=False)
         .agg(
             runs=("timestamp", "count"),
             auc_mean=("oos_auc", "mean"),

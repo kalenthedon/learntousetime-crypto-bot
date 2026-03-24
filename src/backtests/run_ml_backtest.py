@@ -1,5 +1,6 @@
 import os
 import csv
+import json
 import subprocess
 import numpy as np
 from sklearn.linear_model import LogisticRegression
@@ -12,10 +13,22 @@ from lightgbm import LGBMClassifier
 
 from src.data.hyperliquid import load_or_fetch as load_or_fetch_hyperliquid
 from src.data.binance_futures import load_or_fetch as load_or_fetch_binance_futures
+from src.analysis.market_regime import classify_market_regime
 from src.ml.features import make_features, make_labels
 from src.ml.walkforward_train import WalkForwardRunConfig, walk_forward_train_predict
+from src.deployment.live_inference import LIVE_MODEL_BUNDLE_PATH
+from src.deployment.live_strategy_manifest import (
+    LIVE_STRATEGY_MANIFEST_PATH,
+    write_live_strategy_manifest,
+)
 from src.strategies.ml_signal_strategy import MLSignalStrategy
 from src.strategies.ml_signal_strategy_short import MLSignalStrategyShort
+
+ACTIVE_LABEL_TARGET = "downside"
+ACTIVE_BASELINE_VARIANT = "short_only_block_bull"
+ACTIVE_POLICY_BASELINE_VARIANT = "policy_block_bull_hold_0_cap_0.62"
+LIVE_CANDIDATE_POLICY_PATH = "experiments/live_candidate_policy.json"
+EXECUTION_COST_SENSITIVITY_PATH = "experiments/execution_cost_sensitivity.csv"
 
 
 def get_git_commit_hash() -> str:
@@ -31,22 +44,6 @@ def classify_regime(buy_hold_return_pct: float) -> str:
     if buy_hold_return_pct <= -10:
         return "bear"
     return "sideways"
-
-def classify_market_regime(df: pd.DataFrame, lookback_bars: int = 24, bull_thr: float = 0.02, bear_thr: float = -0.02) -> pd.DataFrame:
-    x = df.copy()
-
-    if "Close" not in x.columns:
-        raise ValueError("classify_market_regime expected 'Close' column")
-
-    x["market_ret_lb"] = x["Close"].pct_change(lookback_bars)
-
-    x["market_regime"] = "sideways"
-    x.loc[x["market_ret_lb"] >= bull_thr, "market_regime"] = "bull"
-    x.loc[x["market_ret_lb"] <= bear_thr, "market_regime"] = "bear"
-    x.loc[x["market_ret_lb"].isna(), "market_regime"] = "unknown"
-
-    return x
-
 
 def summarize_market_regime_signal(merged: pd.DataFrame) -> pd.DataFrame:
     if merged.empty:
@@ -230,6 +227,502 @@ def log_market_regime_diags(
         index=False,
     )
 
+
+def make_execution_policy_diagnostic(rows: list) -> pd.DataFrame:
+    if not rows:
+        return pd.DataFrame()
+
+    x = pd.DataFrame(rows).copy()
+    x["return_pct"] = pd.to_numeric(x["return_pct"], errors="coerce")
+    x["max_drawdown_pct"] = pd.to_numeric(x["max_drawdown_pct"], errors="coerce")
+    x["profit_factor"] = pd.to_numeric(x["profit_factor"], errors="coerce")
+    x["trades"] = pd.to_numeric(x["trades"], errors="coerce")
+    x["trades_per_year"] = pd.to_numeric(x["trades_per_year"], errors="coerce")
+    x["commissions_paid"] = pd.to_numeric(x["commissions_paid"], errors="coerce")
+    x["commission_per_trade"] = pd.to_numeric(x["commission_per_trade"], errors="coerce")
+    x["avg_trade_duration_hours"] = pd.to_numeric(x["avg_trade_duration_hours"], errors="coerce")
+
+    # Non-PnL-led operational score: lower churn/cost drag and longer holds are preferred.
+    x["execution_quality_score"] = (
+        -x["commission_per_trade"].fillna(np.inf).rank(method="average")
+        -x["trades_per_year"].fillna(np.inf).rank(method="average")
+        +x["avg_trade_duration_hours"].fillna(0).rank(method="average")
+    )
+
+    x = x.sort_values(
+        ["execution_quality_score", "trades", "commission_per_trade"],
+        ascending=[False, True, True],
+    ).reset_index(drop=True)
+
+    return annotate_execution_policy_candidates(x)
+
+
+def annotate_execution_policy_candidates(policy_df: pd.DataFrame) -> pd.DataFrame:
+    if policy_df.empty:
+        return policy_df
+
+    x = policy_df.copy()
+    x["is_current_policy_baseline"] = x["variant"] == ACTIVE_POLICY_BASELINE_VARIANT
+    x["passes_promotion_gate"] = False
+    x["is_recommended_candidate"] = False
+    x["promotion_status"] = "rejected"
+
+    baseline_rows = x[x["is_current_policy_baseline"]]
+    if baseline_rows.empty:
+        return x
+
+    baseline = baseline_rows.iloc[0]
+    baseline_score = float(baseline["execution_quality_score"])
+    baseline_trades_per_year = float(baseline["trades_per_year"])
+    baseline_hold_hours = float(baseline["avg_trade_duration_hours"])
+    baseline_profit_factor = float(baseline["profit_factor"])
+    baseline_drawdown = float(baseline["max_drawdown_pct"])
+
+    def qualifies(row) -> bool:
+        return (
+            row["variant"] != ACTIVE_POLICY_BASELINE_VARIANT
+            and row["trades"] >= 150
+            and row["execution_quality_score"] > baseline_score
+            and row["trades_per_year"] <= baseline_trades_per_year * 0.85
+            and row["avg_trade_duration_hours"] >= baseline_hold_hours + 2.0
+            and row["profit_factor"] >= max(1.0, baseline_profit_factor + 0.10)
+            and row["return_pct"] >= 0.0
+            and row["max_drawdown_pct"] >= baseline_drawdown + 10.0
+        )
+
+    x.loc[x["is_current_policy_baseline"], "promotion_status"] = "baseline"
+    qualify_mask = x.apply(qualifies, axis=1)
+    x.loc[qualify_mask, "passes_promotion_gate"] = True
+    x.loc[qualify_mask, "promotion_status"] = "candidate"
+
+    candidates = x[x["passes_promotion_gate"]].copy()
+    if not candidates.empty:
+        best_idx = candidates.sort_values(
+            ["execution_quality_score", "profit_factor", "return_pct"],
+            ascending=[False, False, False],
+        ).index[0]
+        x.loc[best_idx, "is_recommended_candidate"] = True
+        x.loc[best_idx, "promotion_status"] = "recommended"
+
+    return x
+
+
+def print_execution_policy_diagnostic(policy_df: pd.DataFrame) -> None:
+    print("\n=== EXECUTION POLICY DIAGNOSTIC ===")
+    if policy_df.empty:
+        print("No policy rows.")
+        print("==================================\n")
+        return
+
+    for _, row in policy_df.iterrows():
+        print(
+            f"{row['variant']:<28} | "
+            f"band={row['short_thr']:.2f}-{row['short_entry_max_prob']:.2f} | "
+            f"hold={int(row['min_hold_bars']):>2d} | "
+            f"status={row['promotion_status']:<11} | "
+            f"score={row['execution_quality_score']:>6.1f} | "
+            f"trades={int(row['trades']):>4d} | "
+            f"trades/yr={row['trades_per_year']:>7.1f} | "
+            f"comm/trade=${row['commission_per_trade']:>7.2f} | "
+            f"avg_hold_h={row['avg_trade_duration_hours']:>6.1f}"
+        )
+    print("==================================\n")
+
+
+def print_execution_policy_recommendation(policy_df: pd.DataFrame) -> None:
+    print("\n=== EXECUTION POLICY RECOMMENDATION ===")
+    if policy_df.empty:
+        print("No policy rows.")
+        print("======================================\n")
+        return
+
+    baseline_rows = policy_df[policy_df["is_current_policy_baseline"]]
+    if baseline_rows.empty:
+        print("Current policy baseline row not found.")
+        print("======================================\n")
+        return
+
+    baseline = baseline_rows.iloc[0]
+    print(
+        f"baseline={baseline['variant']} | "
+        f"band={baseline['short_thr']:.2f}-{baseline['short_entry_max_prob']:.2f} | "
+        f"hold={int(baseline['min_hold_bars'])} | "
+        f"score={baseline['execution_quality_score']:.1f} | "
+        f"pf={baseline['profit_factor']:.3f} | "
+        f"dd={baseline['max_drawdown_pct']:.2f}%"
+    )
+
+    recommended = policy_df[policy_df["is_recommended_candidate"]]
+    if recommended.empty:
+        print("recommended=none | no policy clears the promotion gate yet")
+        print("======================================\n")
+        return
+
+    row = recommended.iloc[0]
+    print(
+        f"recommended={row['variant']} | "
+        f"band={row['short_thr']:.2f}-{row['short_entry_max_prob']:.2f} | "
+        f"hold={int(row['min_hold_bars'])} | "
+        f"score={row['execution_quality_score']:.1f} | "
+        f"pf={row['profit_factor']:.3f} | "
+        f"dd={row['max_drawdown_pct']:.2f}% | "
+        f"ret={row['return_pct']:.2f}%"
+    )
+    print("======================================\n")
+
+
+def log_execution_policy_diags(
+    policy_df: pd.DataFrame,
+    run_id: str,
+    git_commit: str,
+    data_source: str,
+    symbol: str,
+    interval: str,
+    horizon_bars: int,
+    threshold: float,
+    log_path: str = "experiments/execution_policy_diagnostics.csv",
+) -> None:
+    if policy_df.empty:
+        return
+
+    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+
+    fieldnames = [
+        "run_id",
+        "timestamp",
+        "git_commit",
+        "data_source",
+        "symbol",
+        "interval",
+        "horizon_bars",
+        "threshold",
+        "variant",
+        "strategy_name",
+        "short_thr",
+        "short_entry_max_prob",
+        "exit_thr",
+        "min_hold_bars",
+        "use_prev_bar_signal",
+        "block_bull_regime",
+        "sideways_only",
+        "return_pct",
+        "max_drawdown_pct",
+        "sharpe",
+        "profit_factor",
+        "trades",
+        "exposure_pct",
+        "buy_hold_return_pct",
+        "commissions_paid",
+        "commission_per_trade",
+        "net_pnl_total",
+        "net_pnl_per_trade",
+        "fee_drag_return_pct",
+        "pre_fee_return_pct_est",
+        "pre_fee_pnl_per_trade_est",
+        "avg_trade_duration_hours",
+        "trades_per_year",
+        "execution_quality_score",
+        "is_current_policy_baseline",
+        "passes_promotion_gate",
+        "is_recommended_candidate",
+        "promotion_status",
+    ]
+
+    out = policy_df.copy()
+    out["run_id"] = run_id
+    out["timestamp"] = datetime.utcnow().isoformat()
+    out["git_commit"] = git_commit
+    out["data_source"] = data_source
+    out["symbol"] = symbol
+    out["interval"] = interval
+    out["horizon_bars"] = horizon_bars
+    out["threshold"] = threshold
+    out = out[fieldnames]
+
+    if os.path.exists(log_path) and os.path.getsize(log_path) > 0:
+        try:
+            existing = pd.read_csv(log_path, nrows=1)
+            if list(existing.columns) != fieldnames:
+                print("⚠️ Execution policy schema mismatch -> resetting execution policy log")
+                os.remove(log_path)
+        except Exception:
+            print("⚠️ Corrupt execution policy CSV -> resetting")
+            os.remove(log_path)
+
+    file_exists = os.path.isfile(log_path) and os.path.getsize(log_path) > 0
+    out.to_csv(log_path, mode="a", header=not file_exists, index=False)
+
+
+def make_execution_cost_sensitivity_df(rows: list) -> pd.DataFrame:
+    if not rows:
+        return pd.DataFrame()
+    sort_cols = ["commission_multiplier"]
+    ascending = [True]
+    df = pd.DataFrame(rows)
+    if "variant" in df.columns:
+        sort_cols = ["variant", "commission_multiplier"]
+        ascending = [True, True]
+    return df.sort_values(sort_cols, ascending=ascending).reset_index(drop=True)
+
+
+def print_execution_cost_sensitivity(cost_df: pd.DataFrame) -> None:
+    print("\n=== EXECUTION COST SENSITIVITY ===")
+    if cost_df.empty:
+        print("No cost sensitivity rows.")
+        print("=================================\n")
+        return
+
+    group_key = "variant" if "variant" in cost_df.columns else None
+    groups = cost_df.groupby(group_key, sort=False) if group_key else [(None, cost_df)]
+
+    for variant, group in groups:
+        if variant is not None:
+            print(f"variant={variant}")
+        for _, row in group.iterrows():
+            print(
+                f"mult={row['commission_multiplier']:.2f}x | "
+                f"commission={row['commission']:.4f} | "
+                f"ret={row['return_pct']:>7.2f}% | "
+                f"pf={row['profit_factor']:.3f} | "
+                f"dd={row['max_drawdown_pct']:>7.2f}% | "
+                f"net/trade=${row['net_pnl_per_trade']:>7.2f}"
+            )
+
+        robust_mask = (
+            (group["commission_multiplier"] <= 1.5)
+            & (group["return_pct"] >= 0.0)
+            & (group["profit_factor"] >= 1.0)
+        )
+        passes = bool(robust_mask.sum() == (group["commission_multiplier"] <= 1.5).sum())
+        label = f"{variant} cost_resilience" if variant is not None else "cost_resilience"
+        print(f"{label}={'passed' if passes else 'failed'}")
+    print("=================================\n")
+
+
+def log_execution_cost_sensitivity(
+    cost_df: pd.DataFrame,
+    run_id: str,
+    git_commit: str,
+    data_source: str,
+    symbol: str,
+    interval: str,
+    horizon_bars: int,
+    threshold: float,
+    log_path: str = EXECUTION_COST_SENSITIVITY_PATH,
+) -> None:
+    if cost_df.empty:
+        return
+
+    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    fieldnames = [
+        "run_id",
+        "timestamp",
+        "git_commit",
+        "data_source",
+        "symbol",
+        "interval",
+        "horizon_bars",
+        "threshold",
+        "variant",
+        "strategy_name",
+        "commission_multiplier",
+        "commission",
+        "return_pct",
+        "max_drawdown_pct",
+        "sharpe",
+        "profit_factor",
+        "trades",
+        "commissions_paid",
+        "commission_per_trade",
+        "net_pnl_total",
+        "net_pnl_per_trade",
+        "fee_drag_return_pct",
+        "pre_fee_return_pct_est",
+        "pre_fee_pnl_per_trade_est",
+        "avg_trade_duration_hours",
+        "trades_per_year",
+    ]
+
+    out = cost_df.copy()
+    out["run_id"] = run_id
+    out["timestamp"] = datetime.utcnow().isoformat()
+    out["git_commit"] = git_commit
+    out["data_source"] = data_source
+    out["symbol"] = symbol
+    out["interval"] = interval
+    out["horizon_bars"] = horizon_bars
+    out["threshold"] = threshold
+    out = out[fieldnames]
+
+    if os.path.exists(log_path) and os.path.getsize(log_path) > 0:
+        try:
+            existing = pd.read_csv(log_path, nrows=1)
+            if list(existing.columns) != fieldnames:
+                print("⚠️ Cost sensitivity schema mismatch -> resetting cost sensitivity log")
+                os.remove(log_path)
+        except Exception:
+            print("⚠️ Corrupt cost sensitivity CSV -> resetting")
+            os.remove(log_path)
+
+    file_exists = os.path.isfile(log_path) and os.path.getsize(log_path) > 0
+    out.to_csv(log_path, mode="a", header=not file_exists, index=False)
+
+
+def write_live_candidate_policy(
+    policy_df: pd.DataFrame,
+    run_id: str,
+    git_commit: str,
+    data_source: str,
+    symbol: str,
+    interval: str,
+    horizon_bars: int,
+    threshold: float,
+    cost_sensitivity_df: pd.DataFrame = None,
+    output_path: str = LIVE_CANDIDATE_POLICY_PATH,
+) -> None:
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+
+    payload = {
+        "run_id": run_id,
+        "timestamp": datetime.utcnow().isoformat(),
+        "git_commit": git_commit,
+        "data_source": data_source,
+        "symbol": symbol,
+        "interval": interval,
+        "horizon_bars": int(horizon_bars),
+        "threshold": float(threshold),
+        "execution_side": "short",
+        "label_target": ACTIVE_LABEL_TARGET,
+        "active_research_baseline_variant": ACTIVE_BASELINE_VARIANT,
+        "active_policy_baseline_variant": ACTIVE_POLICY_BASELINE_VARIANT,
+        "promotion_gate_has_recommendation": False,
+        "current_live_candidate_source": "policy_baseline",
+        "baseline_policy": None,
+        "recommended_policy": None,
+        "current_live_candidate": None,
+        "promotion_evidence": None,
+        "execution_cost_resilience": None,
+    }
+
+    if not policy_df.empty:
+        baseline_rows = policy_df[policy_df["is_current_policy_baseline"]]
+        recommended_rows = policy_df[policy_df["is_recommended_candidate"]]
+
+        def serialize_policy_row(row: pd.Series) -> dict:
+            return {
+                "variant": str(row.get("variant", "")),
+                "strategy_name": str(row.get("strategy_name", "")),
+                "promotion_status": str(row.get("promotion_status", "")),
+                "passes_promotion_gate": bool(row.get("passes_promotion_gate", False)),
+                "is_current_policy_baseline": bool(row.get("is_current_policy_baseline", False)),
+                "is_recommended_candidate": bool(row.get("is_recommended_candidate", False)),
+                "params": {
+                    "short_thr": float(row.get("short_thr", float("nan"))),
+                    "short_entry_max_prob": float(row.get("short_entry_max_prob", float("nan"))),
+                    "exit_thr": float(row.get("exit_thr", float("nan"))),
+                    "min_hold_bars": int(row.get("min_hold_bars", 0)),
+                    "use_prev_bar_signal": bool(row.get("use_prev_bar_signal", False)),
+                    "block_bull_regime": bool(row.get("block_bull_regime", False)),
+                    "sideways_only": bool(row.get("sideways_only", False)),
+                },
+                "metrics": {
+                    "return_pct": float(row.get("return_pct", float("nan"))),
+                    "max_drawdown_pct": float(row.get("max_drawdown_pct", float("nan"))),
+                    "sharpe": float(row.get("sharpe", float("nan"))),
+                    "profit_factor": float(row.get("profit_factor", float("nan"))),
+                    "trades": int(row.get("trades", 0)),
+                    "trades_per_year": float(row.get("trades_per_year", float("nan"))),
+                    "commissions_paid": float(row.get("commissions_paid", float("nan"))),
+                    "commission_per_trade": float(row.get("commission_per_trade", float("nan"))),
+                    "net_pnl_total": float(row.get("net_pnl_total", float("nan"))),
+                    "net_pnl_per_trade": float(row.get("net_pnl_per_trade", float("nan"))),
+                    "fee_drag_return_pct": float(row.get("fee_drag_return_pct", float("nan"))),
+                    "pre_fee_return_pct_est": float(row.get("pre_fee_return_pct_est", float("nan"))),
+                    "pre_fee_pnl_per_trade_est": float(row.get("pre_fee_pnl_per_trade_est", float("nan"))),
+                    "avg_trade_duration_hours": float(row.get("avg_trade_duration_hours", float("nan"))),
+                    "execution_quality_score": float(row.get("execution_quality_score", float("nan"))),
+                },
+            }
+
+        if not baseline_rows.empty:
+            baseline_payload = serialize_policy_row(baseline_rows.iloc[0])
+            payload["baseline_policy"] = baseline_payload
+            payload["current_live_candidate"] = baseline_payload
+
+        if not recommended_rows.empty:
+            recommended_payload = serialize_policy_row(recommended_rows.iloc[0])
+            payload["promotion_gate_has_recommendation"] = True
+            payload["current_live_candidate_source"] = "recommended_policy"
+            payload["recommended_policy"] = recommended_payload
+            payload["current_live_candidate"] = recommended_payload
+
+            if payload["baseline_policy"] is not None:
+                baseline_metrics = payload["baseline_policy"]["metrics"]
+                recommended_metrics = recommended_payload["metrics"]
+                payload["promotion_evidence"] = {
+                    "execution_quality_score_delta": (
+                        recommended_metrics["execution_quality_score"] - baseline_metrics["execution_quality_score"]
+                    ),
+                    "profit_factor_delta": recommended_metrics["profit_factor"] - baseline_metrics["profit_factor"],
+                    "return_pct_delta": recommended_metrics["return_pct"] - baseline_metrics["return_pct"],
+                    "max_drawdown_pct_delta": (
+                        recommended_metrics["max_drawdown_pct"] - baseline_metrics["max_drawdown_pct"]
+                    ),
+                    "trades_per_year_delta": (
+                        recommended_metrics["trades_per_year"] - baseline_metrics["trades_per_year"]
+                    ),
+                    "avg_trade_duration_hours_delta": (
+                        recommended_metrics["avg_trade_duration_hours"] - baseline_metrics["avg_trade_duration_hours"]
+                    ),
+                }
+
+    current_candidate = payload.get("current_live_candidate")
+    current_variant = str(current_candidate.get("variant", "")) if current_candidate else ""
+    if cost_sensitivity_df is not None and not cost_sensitivity_df.empty:
+        candidate_cost_df = cost_sensitivity_df.copy()
+        if current_variant and "variant" in candidate_cost_df.columns:
+            candidate_cost_df = candidate_cost_df[candidate_cost_df["variant"] == current_variant].copy()
+
+        if candidate_cost_df.empty:
+            payload["execution_cost_resilience"] = {
+                "passes": False,
+                "available": False,
+                "tested_variant": current_variant,
+                "base_commission": None,
+                "stress_window_max_multiplier": 1.5,
+                "scenarios": [],
+            }
+        else:
+            stress_rows = candidate_cost_df[candidate_cost_df["commission_multiplier"] <= 1.5].copy()
+            passes_cost_resilience = bool(
+                not stress_rows.empty
+                and (stress_rows["return_pct"] >= 0.0).all()
+                and (stress_rows["profit_factor"] >= 1.0).all()
+            )
+            payload["execution_cost_resilience"] = {
+                "passes": passes_cost_resilience,
+                "available": True,
+                "tested_variant": str(candidate_cost_df.iloc[0].get("variant", "")),
+                "base_commission": float(candidate_cost_df.iloc[0].get("commission", float("nan"))),
+                "stress_window_max_multiplier": 1.5,
+                "scenarios": candidate_cost_df[
+                    [
+                        "commission_multiplier",
+                        "commission",
+                        "return_pct",
+                        "profit_factor",
+                        "max_drawdown_pct",
+                        "net_pnl_per_trade",
+                        "pre_fee_pnl_per_trade_est",
+                    ]
+                ].to_dict("records"),
+            }
+
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, sort_keys=True)
+
+    write_live_strategy_manifest(payload)
+
 def print_run_snapshot(config: dict, metrics: dict) -> None:
     auc = metrics.get("oos_auc", float("nan"))
     inv_auc = metrics.get("oos_auc_inverted", float("nan"))
@@ -256,17 +749,71 @@ def print_run_snapshot(config: dict, metrics: dict) -> None:
     print(f"Max DD %       : {dd:.2f}" if pd.notna(dd) else "Max DD %       : nan")
     print("--------------------\n")
 
-def summarize_bt_stats(name: str, strategy_name: str, stats) -> dict:
+def summarize_bt_stats(name: str, strategy_name: str, stats, params=None) -> dict:
+    params = params or {}
+    trades = int(stats["# Trades"])
+    return_pct = float(stats["Return [%]"])
+    equity_final = float(stats["Equity Final [$]"])
+    commissions_paid = float(stats["Commissions [$]"])
+    avg_trade_duration_hours = float("nan")
+    trades_per_year = float("nan")
+    start_equity = float("nan")
+    net_pnl_total = float("nan")
+    net_pnl_per_trade = float("nan")
+    pre_fee_return_pct_est = float("nan")
+    fee_drag_return_pct = float("nan")
+    pre_fee_pnl_per_trade_est = float("nan")
+
+    try:
+        avg_trade_duration = pd.to_timedelta(stats["Avg. Trade Duration"])
+        avg_trade_duration_hours = float(avg_trade_duration / pd.Timedelta(hours=1))
+    except Exception:
+        avg_trade_duration_hours = float("nan")
+
+    try:
+        duration = pd.to_timedelta(stats["Duration"])
+        duration_years = float(duration / pd.Timedelta(days=365.25))
+        if duration_years > 0:
+            trades_per_year = trades / duration_years
+    except Exception:
+        trades_per_year = float("nan")
+
+    if return_pct > -100:
+        start_equity = equity_final / (1.0 + return_pct / 100.0)
+    if pd.notna(start_equity):
+        net_pnl_total = equity_final - start_equity
+        fee_drag_return_pct = commissions_paid / start_equity * 100.0 if start_equity != 0 else float("nan")
+        pre_fee_return_pct_est = return_pct + fee_drag_return_pct
+    if trades > 0 and pd.notna(net_pnl_total):
+        net_pnl_per_trade = net_pnl_total / trades
+        pre_fee_pnl_per_trade_est = net_pnl_per_trade + (commissions_paid / trades)
+
     return {
         "variant": name,
         "strategy_name": strategy_name,
-        "return_pct": float(stats["Return [%]"]),
+        "return_pct": return_pct,
         "max_drawdown_pct": float(stats["Max. Drawdown [%]"]),
         "sharpe": float(stats["Sharpe Ratio"]),
         "profit_factor": float(stats["Profit Factor"]),
-        "trades": int(stats["# Trades"]),
+        "trades": trades,
         "exposure_pct": float(stats["Exposure Time [%]"]),
         "buy_hold_return_pct": float(stats["Buy & Hold Return [%]"]),
+        "commissions_paid": commissions_paid,
+        "commission_per_trade": commissions_paid / trades if trades > 0 else float("nan"),
+        "net_pnl_total": net_pnl_total,
+        "net_pnl_per_trade": net_pnl_per_trade,
+        "fee_drag_return_pct": fee_drag_return_pct,
+        "pre_fee_return_pct_est": pre_fee_return_pct_est,
+        "pre_fee_pnl_per_trade_est": pre_fee_pnl_per_trade_est,
+        "avg_trade_duration_hours": avg_trade_duration_hours,
+        "trades_per_year": trades_per_year,
+        "short_thr": float(params.get("short_thr", float("nan"))),
+        "short_entry_max_prob": float(params.get("short_entry_max_prob", float("nan"))),
+        "exit_thr": float(params.get("exit_thr", float("nan"))),
+        "min_hold_bars": int(params.get("min_hold_bars", 0)),
+        "use_prev_bar_signal": bool(params.get("use_prev_bar_signal", True)),
+        "block_bull_regime": bool(params.get("block_bull_regime", False)),
+        "sideways_only": bool(params.get("sideways_only", False)),
     }
 
 def print_strategy_ablation_summary(rows: list) -> None:
@@ -285,9 +832,95 @@ def print_strategy_ablation_summary(rows: list) -> None:
             f"sharpe={r['sharpe']:>7.3f} | "
             f"pf={r['profit_factor']:>6.3f} | "
             f"trades={r['trades']:>4d} | "
-            f"exposure={r['exposure_pct']:>7.2f}%"
+            f"exposure={r['exposure_pct']:>7.2f}% | "
+            f"comm/trade=${r['commission_per_trade']:>7.2f} | "
+            f"avg_hold_h={r['avg_trade_duration_hours']:>6.1f}"
         )
     print("================================\n")
+
+
+def print_execution_drag_summary(rows: list) -> None:
+    print("\n=== EXECUTION DRAG SUMMARY ===")
+    if not rows:
+        print("No execution rows.")
+        print("==============================\n")
+        return
+
+    for r in rows:
+        print(
+            f"{r['variant']:<28} | "
+            f"trades/yr={r['trades_per_year']:>7.1f} | "
+            f"commissions=${r['commissions_paid']:>10.2f} | "
+            f"comm/trade=${r['commission_per_trade']:>7.2f} | "
+            f"avg_hold_h={r['avg_trade_duration_hours']:>6.1f}"
+        )
+    print("==============================\n")
+
+
+def print_trade_economics_summary(rows: list) -> None:
+    print("\n=== TRADE ECONOMICS SUMMARY ===")
+    if not rows:
+        print("No economics rows.")
+        print("================================\n")
+        return
+
+    ranked = sorted(rows, key=lambda r: (r.get("return_pct", float("-inf"))), reverse=True)
+    for r in ranked:
+        print(
+            f"{r['variant']:<32} | "
+            f"net/trade=${r['net_pnl_per_trade']:>8.2f} | "
+            f"pre_fee/trade=${r['pre_fee_pnl_per_trade_est']:>8.2f} | "
+            f"fee_drag={r['fee_drag_return_pct']:>7.2f}% | "
+            f"pre_fee_ret={r['pre_fee_return_pct_est']:>7.2f}% | "
+            f"net_ret={r['return_pct']:>7.2f}%"
+        )
+    print("================================\n")
+
+
+def build_execution_policy_runs() -> list:
+    block_bull_base = {
+        "short_thr": 0.48,
+        "exit_thr": 0.50,
+        "use_prev_bar_signal": True,
+        "block_bull_regime": True,
+        "sideways_only": False,
+    }
+    sideways_only_base = {
+        "short_thr": 0.48,
+        "exit_thr": 0.50,
+        "use_prev_bar_signal": True,
+        "block_bull_regime": False,
+        "sideways_only": True,
+    }
+
+    policy_specs = [
+        {"name": "policy_block_bull_hold_0_cap_0.62", "base": block_bull_base, "min_hold_bars": 0, "short_entry_max_prob": 0.62},
+        {"name": "policy_block_bull_hold_1_cap_0.62", "base": block_bull_base, "min_hold_bars": 1, "short_entry_max_prob": 0.62},
+        {"name": "policy_block_bull_hold_3_cap_0.62", "base": block_bull_base, "min_hold_bars": 3, "short_entry_max_prob": 0.62},
+        {"name": "policy_block_bull_hold_6_cap_0.62", "base": block_bull_base, "min_hold_bars": 6, "short_entry_max_prob": 0.62},
+        {"name": "policy_block_bull_hold_0_cap_0.58", "base": block_bull_base, "min_hold_bars": 0, "short_entry_max_prob": 0.58},
+        {"name": "policy_block_bull_hold_0_cap_0.66", "base": block_bull_base, "min_hold_bars": 0, "short_entry_max_prob": 0.66},
+        {"name": "policy_sideways_only_hold_0_cap_0.62", "base": sideways_only_base, "min_hold_bars": 0, "short_entry_max_prob": 0.62},
+        {"name": "policy_sideways_only_hold_3_cap_0.62", "base": sideways_only_base, "min_hold_bars": 3, "short_entry_max_prob": 0.62},
+        {"name": "policy_sideways_only_hold_6_cap_0.62", "base": sideways_only_base, "min_hold_bars": 6, "short_entry_max_prob": 0.62},
+        {"name": "policy_sideways_only_hold_3_band_0.52_0.70", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 3, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_3_band_0.55_0.75", "base": {**sideways_only_base, "short_thr": 0.55}, "min_hold_bars": 3, "short_entry_max_prob": 0.75},
+        {"name": "policy_sideways_only_hold_6_band_0.55_0.75", "base": {**sideways_only_base, "short_thr": 0.55}, "min_hold_bars": 6, "short_entry_max_prob": 0.75},
+    ]
+
+    return [
+        {
+            "name": spec["name"],
+            "strategy_cls": MLSignalStrategyShort,
+            "strategy_name": "MLSignalStrategyShort",
+            "params": {
+                **spec["base"],
+                "min_hold_bars": spec["min_hold_bars"],
+                "short_entry_max_prob": spec["short_entry_max_prob"],
+            },
+        }
+        for spec in policy_specs
+    ]
 
 def make_sideways_probability_buckets(
     merged: pd.DataFrame,
@@ -506,6 +1139,16 @@ def log_experiment(config: dict, metrics: dict, log_path: str = "experiments/exp
         "calibrate",
         "calibrator_method",
         "calibrator_val_frac",
+        "selected_variant",
+        "selected_strategy_name",
+        "execution_side",
+        "label_target",
+        "latest_model_path",
+        "strategy_short_entry_min_prob",
+        "strategy_short_entry_max_prob",
+        "strategy_exit_prob",
+        "strategy_min_hold_bars",
+        "strategy_use_prev_bar_signal",
         "rows_backtest",
         "oos_auc",
         "oos_auc_inverted",
@@ -577,12 +1220,20 @@ def log_experiment(config: dict, metrics: dict, log_path: str = "experiments/exp
     if os.path.exists(log_path) and os.path.getsize(log_path) > 0:
         try:
             existing = pd.read_csv(log_path)
-            if list(existing.columns) != fieldnames:
-                print("⚠️ Schema mismatch detected -> resetting experiment log")
-                os.remove(log_path)
+            effective_fieldnames = list(existing.columns)
+            for col in fieldnames:
+                if col not in effective_fieldnames:
+                    effective_fieldnames.append(col)
+
+            if list(existing.columns) != effective_fieldnames:
+                print("Experiment log schema update -> preserving history and adding new columns")
+                existing = existing.reindex(columns=effective_fieldnames, fill_value="")
+                existing.to_csv(log_path, index=False)
+
+            fieldnames = effective_fieldnames
         except Exception:
-            print("⚠️ Corrupt CSV detected -> resetting experiment log")
-            os.remove(log_path)
+            print("⚠️ Corrupt CSV detected -> rebuilding experiment log with current row only")
+            fieldnames = fieldnames
 
     file_exists = os.path.isfile(log_path) and os.path.getsize(log_path) > 0
 
@@ -917,6 +1568,8 @@ def run(
         calibrator_method="sigmoid",
         calibrator_val_frac=0.15,
         save_models=False,
+        save_latest_model_bundle=True,
+        latest_model_path=LIVE_MODEL_BUNDLE_PATH,
     )
 
     # =========================
@@ -976,6 +1629,11 @@ def run(
         "strategy_cls": MLSignalStrategyShort,
         "strategy_name": "MLSignalStrategyShort",
         "params": {
+            "short_thr": 0.48,
+            "short_entry_max_prob": 0.62,
+            "exit_thr": 0.50,
+            "min_hold_bars": 0,
+            "use_prev_bar_signal": True,
             "block_bull_regime": False,
             "sideways_only": False,
         },
@@ -985,6 +1643,11 @@ def run(
         "strategy_cls": MLSignalStrategyShort,
         "strategy_name": "MLSignalStrategyShort",
         "params": {
+            "short_thr": 0.48,
+            "short_entry_max_prob": 0.62,
+            "exit_thr": 0.50,
+            "min_hold_bars": 0,
+            "use_prev_bar_signal": True,
             "block_bull_regime": True,
             "sideways_only": False,
         },
@@ -994,6 +1657,11 @@ def run(
         "strategy_cls": MLSignalStrategyShort,
         "strategy_name": "MLSignalStrategyShort",
         "params": {
+            "short_thr": 0.48,
+            "short_entry_max_prob": 0.62,
+            "exit_thr": 0.50,
+            "min_hold_bars": 0,
+            "use_prev_bar_signal": True,
             "block_bull_regime": False,
             "sideways_only": True,
         },
@@ -1026,15 +1694,86 @@ def run(
             "strategy_name": strategy_name,
             "params": params,
         }
-        ablation_rows.append(summarize_bt_stats(name, strategy_name, stats_variant))
+        ablation_rows.append(summarize_bt_stats(name, strategy_name, stats_variant, params))
 
         print(stats_variant)
 
     print_strategy_ablation_summary(ablation_rows)
+    print_execution_drag_summary(ablation_rows)
+    print_trade_economics_summary(ablation_rows)
+    policy_runs = build_execution_policy_runs()
+    policy_run_lookup = {cfg["name"]: cfg for cfg in policy_runs}
+    policy_rows = []
+
+    for run_cfg in policy_runs:
+        name = run_cfg["name"]
+        strategy_cls = run_cfg["strategy_cls"]
+        strategy_name = run_cfg["strategy_name"]
+        params = run_cfg["params"]
+
+        print(f"\nRunning execution policy variant -> {name}")
+
+        bt = Backtest(
+            merged,
+            strategy_cls,
+            cash=100_000,
+            commission=commission,
+            exclusive_orders=True,
+            finalize_trades=True,
+        )
+
+        stats_variant = bt.run(**params)
+        policy_rows.append(summarize_bt_stats(name, strategy_name, stats_variant, params))
+        print(stats_variant)
+
+    policy_df = make_execution_policy_diagnostic(policy_rows)
+    print_execution_policy_diagnostic(policy_df)
+    print_execution_policy_recommendation(policy_df)
+    print_trade_economics_summary(policy_rows)
+
+    cost_sensitivity_df = pd.DataFrame()
+    variants_for_cost = [ACTIVE_POLICY_BASELINE_VARIANT]
+    recommended_rows = policy_df[policy_df["is_recommended_candidate"]] if not policy_df.empty else pd.DataFrame()
+    if not recommended_rows.empty:
+        recommended_variant = str(recommended_rows.iloc[0]["variant"])
+        if recommended_variant not in variants_for_cost:
+            variants_for_cost.append(recommended_variant)
+
+    cost_rows = []
+    commission_multipliers = [1.0, 1.25, 1.5, 2.0]
+    for variant in variants_for_cost:
+        live_policy_cfg = policy_run_lookup.get(variant)
+        if live_policy_cfg is None:
+            continue
+
+        for mult in commission_multipliers:
+            effective_commission = commission * mult
+            bt = Backtest(
+                merged,
+                live_policy_cfg["strategy_cls"],
+                cash=100_000,
+                commission=effective_commission,
+                exclusive_orders=True,
+                finalize_trades=True,
+            )
+            stats_variant = bt.run(**live_policy_cfg["params"])
+            row = summarize_bt_stats(
+                variant,
+                live_policy_cfg["strategy_name"],
+                stats_variant,
+                live_policy_cfg["params"],
+            )
+            row["commission_multiplier"] = float(mult)
+            row["commission"] = float(effective_commission)
+            cost_rows.append(row)
+
+    if cost_rows:
+        cost_sensitivity_df = make_execution_cost_sensitivity_df(cost_rows)
+        print_execution_cost_sensitivity(cost_sensitivity_df)
 
     # choose one canonical variant for logging + plotting
-    # current preferred diagnostic: long_only_block_bull
-    selected_variant = "long_only_block_bull"
+    # active deployment candidate: short-only execution aligned to downside label
+    selected_variant = ACTIVE_BASELINE_VARIANT
     selected = ablation_stats[selected_variant]
     stats = selected["stats"]
 
@@ -1049,7 +1788,11 @@ def run(
         finalize_trades=True,
     )
     bt.run(**selected["params"])
-    bt.plot()
+    enable_plot = os.getenv("ENABLE_BACKTEST_PLOT", "").strip() == "1"
+    if enable_plot:
+        bt.plot()
+    else:
+        print("Backtest plot skipped. Set ENABLE_BACKTEST_PLOT=1 to generate HTML.")
 
     # =========================
     # 🔹 Metrics
@@ -1079,6 +1822,16 @@ def run(
         "calibrate": cfg.calibrate,
         "calibrator_method": cfg.calibrator_method,
         "calibrator_val_frac": cfg.calibrator_val_frac,
+        "selected_variant": selected_variant,
+        "selected_strategy_name": selected["strategy_name"],
+        "execution_side": "short",
+        "label_target": ACTIVE_LABEL_TARGET,
+        "latest_model_path": str(diag.get("latest_model_path", LIVE_MODEL_BUNDLE_PATH)),
+        "strategy_short_entry_min_prob": selected["params"]["short_thr"],
+        "strategy_short_entry_max_prob": selected["params"]["short_entry_max_prob"],
+        "strategy_exit_prob": selected["params"]["exit_thr"],
+        "strategy_min_hold_bars": selected["params"]["min_hold_bars"],
+        "strategy_use_prev_bar_signal": selected["params"]["use_prev_bar_signal"],
     }
 
     ablation_lookup = {r["variant"]: r for r in ablation_rows}
@@ -1122,26 +1875,26 @@ def run(
         "bull_n": float(regime_lookup.get("bull", {}).get("n", float("nan"))),
         "bear_n": float(regime_lookup.get("bear", {}).get("n", float("nan"))),
         "sideways_n": float(regime_lookup.get("sideways", {}).get("n", float("nan"))),
-        "ablation_no_gate_return_pct": float(ablation_lookup.get("long_only_no_gate", {}).get("return_pct", float("nan"))),
-        "ablation_no_gate_dd_pct": float(ablation_lookup.get("long_only_no_gate", {}).get("max_drawdown_pct", float("nan"))),
-        "ablation_no_gate_sharpe": float(ablation_lookup.get("long_only_no_gate", {}).get("sharpe", float("nan"))),
-        "ablation_no_gate_pf": float(ablation_lookup.get("long_only_no_gate", {}).get("profit_factor", float("nan"))),
-        "ablation_no_gate_trades": float(ablation_lookup.get("long_only_no_gate", {}).get("trades", float("nan"))),
-        "ablation_no_gate_exposure_pct": float(ablation_lookup.get("long_only_no_gate", {}).get("exposure_pct", float("nan"))),
+        "ablation_no_gate_return_pct": float(ablation_lookup.get("short_only_no_gate", {}).get("return_pct", float("nan"))),
+        "ablation_no_gate_dd_pct": float(ablation_lookup.get("short_only_no_gate", {}).get("max_drawdown_pct", float("nan"))),
+        "ablation_no_gate_sharpe": float(ablation_lookup.get("short_only_no_gate", {}).get("sharpe", float("nan"))),
+        "ablation_no_gate_pf": float(ablation_lookup.get("short_only_no_gate", {}).get("profit_factor", float("nan"))),
+        "ablation_no_gate_trades": float(ablation_lookup.get("short_only_no_gate", {}).get("trades", float("nan"))),
+        "ablation_no_gate_exposure_pct": float(ablation_lookup.get("short_only_no_gate", {}).get("exposure_pct", float("nan"))),
 
-        "ablation_block_bull_return_pct": float(ablation_lookup.get("long_only_block_bull", {}).get("return_pct", float("nan"))),
-        "ablation_block_bull_dd_pct": float(ablation_lookup.get("long_only_block_bull", {}).get("max_drawdown_pct", float("nan"))),
-        "ablation_block_bull_sharpe": float(ablation_lookup.get("long_only_block_bull", {}).get("sharpe", float("nan"))),
-        "ablation_block_bull_pf": float(ablation_lookup.get("long_only_block_bull", {}).get("profit_factor", float("nan"))),
-        "ablation_block_bull_trades": float(ablation_lookup.get("long_only_block_bull", {}).get("trades", float("nan"))),
-        "ablation_block_bull_exposure_pct": float(ablation_lookup.get("long_only_block_bull", {}).get("exposure_pct", float("nan"))),
+        "ablation_block_bull_return_pct": float(ablation_lookup.get("short_only_block_bull", {}).get("return_pct", float("nan"))),
+        "ablation_block_bull_dd_pct": float(ablation_lookup.get("short_only_block_bull", {}).get("max_drawdown_pct", float("nan"))),
+        "ablation_block_bull_sharpe": float(ablation_lookup.get("short_only_block_bull", {}).get("sharpe", float("nan"))),
+        "ablation_block_bull_pf": float(ablation_lookup.get("short_only_block_bull", {}).get("profit_factor", float("nan"))),
+        "ablation_block_bull_trades": float(ablation_lookup.get("short_only_block_bull", {}).get("trades", float("nan"))),
+        "ablation_block_bull_exposure_pct": float(ablation_lookup.get("short_only_block_bull", {}).get("exposure_pct", float("nan"))),
 
-        "ablation_sideways_only_return_pct": float(ablation_lookup.get("long_only_sideways_only", {}).get("return_pct", float("nan"))),
-        "ablation_sideways_only_dd_pct": float(ablation_lookup.get("long_only_sideways_only", {}).get("max_drawdown_pct", float("nan"))),
-        "ablation_sideways_only_sharpe": float(ablation_lookup.get("long_only_sideways_only", {}).get("sharpe", float("nan"))),
-        "ablation_sideways_only_pf": float(ablation_lookup.get("long_only_sideways_only", {}).get("profit_factor", float("nan"))),
-        "ablation_sideways_only_trades": float(ablation_lookup.get("long_only_sideways_only", {}).get("trades", float("nan"))),
-        "ablation_sideways_only_exposure_pct": float(ablation_lookup.get("long_only_sideways_only", {}).get("exposure_pct", float("nan"))),
+        "ablation_sideways_only_return_pct": float(ablation_lookup.get("short_only_sideways_only", {}).get("return_pct", float("nan"))),
+        "ablation_sideways_only_dd_pct": float(ablation_lookup.get("short_only_sideways_only", {}).get("max_drawdown_pct", float("nan"))),
+        "ablation_sideways_only_sharpe": float(ablation_lookup.get("short_only_sideways_only", {}).get("sharpe", float("nan"))),
+        "ablation_sideways_only_pf": float(ablation_lookup.get("short_only_sideways_only", {}).get("profit_factor", float("nan"))),
+        "ablation_sideways_only_trades": float(ablation_lookup.get("short_only_sideways_only", {}).get("trades", float("nan"))),
+        "ablation_sideways_only_exposure_pct": float(ablation_lookup.get("short_only_sideways_only", {}).get("exposure_pct", float("nan"))),
     }
 
     if int(metrics["trades"]) < 30:
@@ -1175,6 +1928,46 @@ def run(
         interval=interval,
     )
     print("Market regime diagnostics logged -> experiments/market_regime_diagnostics.csv")
+
+    log_execution_policy_diags(
+        policy_df,
+        run_id=run_id,
+        git_commit=git_commit,
+        data_source=data_source,
+        symbol=symbol,
+        interval=interval,
+        horizon_bars=horizon_bars,
+        threshold=label_threshold,
+    )
+    print("Execution policy diagnostics logged -> experiments/execution_policy_diagnostics.csv")
+
+    log_execution_cost_sensitivity(
+        cost_sensitivity_df,
+        run_id=run_id,
+        git_commit=git_commit,
+        data_source=data_source,
+        symbol=symbol,
+        interval=interval,
+        horizon_bars=horizon_bars,
+        threshold=label_threshold,
+    )
+    print(f"Execution cost sensitivity logged -> {EXECUTION_COST_SENSITIVITY_PATH}")
+
+    write_live_candidate_policy(
+        policy_df,
+        run_id=run_id,
+        git_commit=git_commit,
+        data_source=data_source,
+        symbol=symbol,
+        interval=interval,
+        horizon_bars=horizon_bars,
+        threshold=label_threshold,
+        cost_sensitivity_df=cost_sensitivity_df,
+    )
+    print(f"Live candidate policy written -> {LIVE_CANDIDATE_POLICY_PATH}")
+    print(f"Live strategy manifest written -> {LIVE_STRATEGY_MANIFEST_PATH}")
+    if "latest_model_path" in diag:
+        print(f"Live model bundle written -> {diag['latest_model_path']}")
 
     # =========================
     # 🔹 Snapshot (KEY OUTPUT)

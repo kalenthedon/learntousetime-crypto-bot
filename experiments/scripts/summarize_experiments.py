@@ -1,13 +1,23 @@
 import math
+import json
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+
 import pandas as pd
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
 from rich.text import Text
 from rich import box
+from src.backtests.run_ml_backtest import annotate_execution_policy_candidates
 
 EXP_PATH = "experiments/experiment_log.csv"
 FOLD_PATH = "experiments/fold_diagnostics.csv"
+POLICY_PATH = "experiments/execution_policy_diagnostics.csv"
+LIVE_POLICY_PATH = "experiments/live_candidate_policy.json"
+LIVE_MANIFEST_PATH = "deployment/live_strategy_manifest.json"
 
 console = Console()
 
@@ -152,6 +162,132 @@ def style_regime(x):
         return Text("bear", style="bold red")
     return Text("sideways", style="bold yellow")
 
+
+def classify_strategy_mode(row) -> str:
+    execution_side = str(row.get("execution_side", "")).strip().lower()
+    label_target = str(row.get("label_target", "")).strip().lower()
+
+    if execution_side == "short" and label_target == "downside":
+        return "short_downside_baseline"
+    if execution_side == "long" and label_target == "downside":
+        return "long_inverse_experiment"
+    if execution_side or label_target:
+        return "other_labeled"
+    return "legacy_unknown"
+
+
+def annotate_experiment_semantics(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return df
+
+    x = df.copy()
+    x["strategy_mode"] = x.apply(classify_strategy_mode, axis=1)
+    x["is_active_baseline"] = x["strategy_mode"] == "short_downside_baseline"
+    x["aligned_edge"] = x["oos_auc"] - 0.5
+    x["inverse_edge"] = x["oos_auc_inverted"] - 0.5
+    return x
+
+
+def filter_active_baseline(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty or "is_active_baseline" not in df.columns:
+        return df
+
+    baseline = df[df["is_active_baseline"]].copy()
+    return baseline if not baseline.empty else df
+
+
+def style_strategy_mode(x):
+    x = str(x).lower()
+    if x == "short_downside_baseline":
+        return Text("short/downside", style="bold green")
+    if x == "long_inverse_experiment":
+        return Text("long/inverse", style="bold yellow")
+    if x == "other_labeled":
+        return Text("other", style="bold magenta")
+    return Text("legacy", style="dim")
+
+
+def style_policy_status(x):
+    x = str(x).lower()
+    if x == "recommended":
+        return Text("recommended", style="bold green")
+    if x == "candidate":
+        return Text("candidate", style="bold yellow")
+    if x == "baseline":
+        return Text("baseline", style="bold cyan")
+    if x == "rejected":
+        return Text("rejected", style="bold red")
+    return Text(str(x), style="dim")
+
+
+def load_policy_log() -> pd.DataFrame:
+    try:
+        policy = pd.read_csv(POLICY_PATH)
+    except Exception:
+        return pd.DataFrame()
+
+    if policy.empty:
+        return policy
+
+    numeric_cols = [
+        "horizon_bars", "threshold", "short_thr", "short_entry_max_prob", "exit_thr",
+        "min_hold_bars", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
+        "trades", "exposure_pct", "buy_hold_return_pct", "commissions_paid",
+        "commission_per_trade", "net_pnl_total", "net_pnl_per_trade",
+        "fee_drag_return_pct", "pre_fee_return_pct_est", "pre_fee_pnl_per_trade_est",
+        "avg_trade_duration_hours", "trades_per_year",
+        "execution_quality_score",
+    ]
+
+    for col in numeric_cols:
+        if col in policy.columns:
+            policy[col] = pd.to_numeric(policy[col], errors="coerce")
+
+    bool_cols = [
+        "use_prev_bar_signal",
+        "block_bull_regime",
+        "sideways_only",
+        "is_current_policy_baseline",
+        "passes_promotion_gate",
+        "is_recommended_candidate",
+    ]
+    for col in bool_cols:
+        if col in policy.columns:
+            policy[col] = policy[col].map(lambda x: str(x).strip().lower() == "true")
+
+    if "run_id" in policy.columns:
+        recomputed = []
+        for _, snapshot in policy.groupby("run_id", sort=False):
+            recomputed.append(annotate_execution_policy_candidates(snapshot.copy()))
+        if recomputed:
+            policy = pd.concat(recomputed, ignore_index=True)
+
+    return policy
+
+
+def load_live_policy():
+    try:
+        with open(LIVE_POLICY_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def load_live_manifest():
+    try:
+        with open(LIVE_MANIFEST_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def latest_policy_snapshot(policy: pd.DataFrame) -> pd.DataFrame:
+    if policy.empty or "run_id" not in policy.columns:
+        return policy
+
+    latest_run_id = policy.sort_values("timestamp", ascending=False).iloc[0]["run_id"]
+    return policy[policy["run_id"] == latest_run_id].copy()
+
 def classify_signal_regime(row) -> str:
     auc = safe_float(row.get("oos_auc"))
     gap = safe_float(row.get("oos_auc") - row.get("oos_auc_inverted"))
@@ -213,12 +349,27 @@ def make_run_table(row, title):
     table.add_row("Run", "Source", str(row.get("data_source", "unknown")))
     table.add_row("Run", "Market", f"{row.get('symbol', '')} {row.get('interval', '')}")
     table.add_row("Run", "Model", str(row.get("model", "")))
+    table.add_row("Run", "Variant", str(row.get("selected_variant", "legacy_unknown")))
+    table.add_row("Run", "Mode", style_strategy_mode(row.get("strategy_mode", "legacy_unknown")))
     table.add_row("Run", "Regime", style_regime(row.get("regime_tag", "unknown")))
 
     table.add_row("Config", "Lookback Weeks", str(int(row["lookback_weeks"])) if not pd.isna(row.get("lookback_weeks")) else "nan")
     table.add_row("Config", "Commission", str(row.get("commission", "")))
     table.add_row("Config", "Horizon Bars", str(int(row["horizon_bars"])) if not pd.isna(row.get("horizon_bars")) else "nan")
     table.add_row("Config", "Threshold", str(row.get("threshold", "")))
+    if "strategy_short_entry_min_prob" in row.index:
+        table.add_row(
+            "Config",
+            "Short Entry Min / Max",
+            f"{fmt_num(row.get('strategy_short_entry_min_prob', float('nan')), 3)} / "
+            f"{fmt_num(row.get('strategy_short_entry_max_prob', float('nan')), 3)}",
+        )
+    if "strategy_exit_prob" in row.index:
+        table.add_row("Config", "Short Exit Prob", fmt_num(row.get("strategy_exit_prob", float("nan")), 3))
+    if "strategy_min_hold_bars" in row.index:
+        table.add_row("Config", "Min Hold Bars", str(int(row["strategy_min_hold_bars"])) if not pd.isna(row.get("strategy_min_hold_bars")) else "nan")
+    if "strategy_use_prev_bar_signal" in row.index:
+        table.add_row("Config", "Use Prev Bar Signal", str(row.get("strategy_use_prev_bar_signal", "")))
     table.add_row(
         "Config",
         "Train / Test / Step",
@@ -240,6 +391,7 @@ def make_run_table(row, title):
     table.add_row("Signal", "OOS AUC", Text(auc_text, style=auc_style))
     table.add_row("Signal", "OOS invAUC", Text(inv_auc_text, style=inv_auc_style))
     table.add_row("Signal", "AUC Gap", Text(gap_text, style=gap_style))
+    table.add_row("Signal", "Aligned Edge", fmt_num(row.get("aligned_edge", float("nan")), 4))
     table.add_row("Signal", "OOS LogLoss", Text(ll_text, style=ll_style))
 
     table.add_row("Backtest", "Return", Text(ret_text, style=ret_style))
@@ -334,6 +486,7 @@ def make_signal_leaderboard_table(df: pd.DataFrame, title: str, top_n: int = 10,
     table.add_column("Timestamp", style="white")
     table.add_column("Source", style="bold white")
     table.add_column("Model", style="bold white")
+    table.add_column("Mode", style="bold white")
     table.add_column("Market", style="bold white")
     table.add_column("Horizon", justify="right")
     table.add_column("Threshold", justify="right")
@@ -344,12 +497,13 @@ def make_signal_leaderboard_table(df: pd.DataFrame, title: str, top_n: int = 10,
     table.add_column("Trades", justify="right")
 
     if df.empty:
-        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
         return table
 
-    filtered = df[df["trades"].fillna(0) >= min_trades].copy()
+    filtered = filter_active_baseline(df.copy())
+    filtered = filtered[filtered["trades"].fillna(0) >= min_trades].copy()
     if filtered.empty:
-        table.add_row("No rows pass min_trades filter", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+        table.add_row("No rows pass min_trades filter", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
         return table
 
     filtered["auc_gap"] = filtered["oos_auc"] - filtered["oos_auc_inverted"]
@@ -369,6 +523,7 @@ def make_signal_leaderboard_table(df: pd.DataFrame, title: str, top_n: int = 10,
             str(row["timestamp"]),
             str(row.get("data_source", "unknown")),
             str(row.get("model", "")),
+            str(row.get("strategy_mode", "legacy_unknown")),
             f"{row['symbol']} {row['interval']}",
             str(int(row["horizon_bars"])),
             str(row["threshold"]),
@@ -394,6 +549,7 @@ def make_backtest_leaderboard_table(df: pd.DataFrame, title: str, sort_col: str,
     table.add_column("Timestamp", style="white")
     table.add_column("Source", style="bold white")
     table.add_column("Model", style="bold white")
+    table.add_column("Mode", style="bold white")
     table.add_column("Market", style="bold white")
     table.add_column("Horizon", justify="right")
     table.add_column("Threshold", justify="right")
@@ -405,12 +561,13 @@ def make_backtest_leaderboard_table(df: pd.DataFrame, title: str, sort_col: str,
     table.add_column("Trades", justify="right")
 
     if df.empty:
-        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
         return table
 
-    filtered = df[df["trades"].fillna(0) >= min_trades].copy()
+    filtered = filter_active_baseline(df.copy())
+    filtered = filtered[filtered["trades"].fillna(0) >= min_trades].copy()
     if filtered.empty:
-        table.add_row("No rows pass min_trades filter", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+        table.add_row("No rows pass min_trades filter", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
         return table
 
     ranked = filtered.sort_values(sort_col, ascending=ascending).head(top_n)
@@ -426,6 +583,7 @@ def make_backtest_leaderboard_table(df: pd.DataFrame, title: str, sort_col: str,
             str(row["timestamp"]),
             str(row.get("data_source", "unknown")),
             str(row.get("model", "")),
+            str(row.get("strategy_mode", "legacy_unknown")),
             f"{row['symbol']} {row['interval']}",
             str(int(row["horizon_bars"])),
             str(row["threshold"]),
@@ -457,9 +615,10 @@ def make_research_focus_table(df: pd.DataFrame):
         table.add_row("No data", "-", "-")
         return table
 
-    filtered = df[df["trades"].fillna(0) >= 30].copy()
+    filtered = filter_active_baseline(df)
+    filtered = filtered[filtered["trades"].fillna(0) >= 30].copy()
     if filtered.empty:
-        filtered = df.copy()
+        filtered = filter_active_baseline(df.copy())
 
     filtered["auc_gap"] = filtered["oos_auc"] - filtered["oos_auc_inverted"]
 
@@ -477,7 +636,9 @@ def make_research_focus_table(df: pd.DataFrame):
     table.add_row("Best signal", "invAUC", style_inv_auc(best_signal["oos_auc_inverted"])[0])
     table.add_row("Best signal", "AUC Gap", style_gap(best_signal["oos_auc"], best_signal["oos_auc_inverted"])[0])
     table.add_row("Best signal", "LogLoss", style_logloss(best_signal["oos_logloss"])[0])
-    table.add_row("Best signal", "Edge", fmt_num(best_signal["oos_auc_inverted"] - 0.5, 4))
+    table.add_row("Best signal", "Variant", str(best_signal.get("selected_variant", "legacy_unknown")))
+    table.add_row("Best signal", "Mode", str(best_signal.get("strategy_mode", "legacy_unknown")))
+    table.add_row("Best signal", "Aligned Edge", fmt_num(best_signal.get("aligned_edge", float("nan")), 4))
     table.add_row("Best signal", "Trades", str(int(best_signal["trades"])))
 
     return table
@@ -494,6 +655,7 @@ def make_best_signal_by_regime_table(df: pd.DataFrame):
     table.add_column("Regime", style="bold magenta")
     table.add_column("Timestamp", style="white")
     table.add_column("Model", style="bold white")
+    table.add_column("Mode", style="bold white")
     table.add_column("Market", style="bold white")
     table.add_column("Horizon", justify="right")
     table.add_column("Threshold", justify="right")
@@ -504,17 +666,17 @@ def make_best_signal_by_regime_table(df: pd.DataFrame):
     table.add_column("Trades", justify="right")
 
     if df.empty:
-        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
         return table
 
-    x = df.copy()
+    x = filter_active_baseline(df.copy())
     x["auc_gap"] = x["oos_auc"] - x["oos_auc_inverted"]
     x["signal_regime"] = x.apply(classify_signal_regime, axis=1)
 
     for regime in ["strong", "moderate", "weak", "too_sparse"]:
         bucket = x[x["signal_regime"] == regime].copy()
         if bucket.empty:
-            table.add_row(regime, "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+            table.add_row(regime, "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
             continue
 
         best = bucket.sort_values(
@@ -532,6 +694,7 @@ def make_best_signal_by_regime_table(df: pd.DataFrame):
             regime,
             str(best["timestamp"]),
             str(best.get("model", "")),
+            str(best.get("strategy_mode", "legacy_unknown")),
             f"{best['symbol']} {best['interval']}",
             str(int(best["horizon_bars"])),
             str(best["threshold"]),
@@ -540,6 +703,210 @@ def make_best_signal_by_regime_table(df: pd.DataFrame):
             Text(gap_text, style=gap_style),
             Text(ll_text, style=ll_style),
             Text(trades_text, style=trades_style),
+        )
+
+    return table
+
+
+def make_execution_policy_summary_table(policy: pd.DataFrame):
+    table = Table(
+        title="Execution Policy Promotion",
+        title_style="bold cyan",
+        box=box.ROUNDED,
+        show_lines=True,
+        expand=True,
+    )
+
+    table.add_column("Role", style="bold magenta", no_wrap=True)
+    table.add_column("Metric", style="bold white")
+    table.add_column("Value", style="white")
+
+    policy_latest = latest_policy_snapshot(policy)
+
+    if policy_latest.empty:
+        table.add_row("No data", "-", "-")
+        return table
+
+    baseline = policy_latest[policy_latest["promotion_status"] == "baseline"]
+    recommended = policy_latest[policy_latest["promotion_status"] == "recommended"]
+
+    if baseline.empty:
+        table.add_row("Baseline", "Status", "missing")
+        return table
+
+    b = baseline.iloc[0]
+    table.add_row("Baseline", "Variant", str(b["variant"]))
+    table.add_row("Baseline", "Hold / Band", f"{int(b['min_hold_bars'])} / {fmt_num(b['short_thr'], 2)}-{fmt_num(b['short_entry_max_prob'], 2)}")
+    table.add_row("Baseline", "Trades / Year", fmt_num(b["trades_per_year"], 1))
+    table.add_row("Baseline", "Profit Factor", style_pf(b["profit_factor"])[0])
+    table.add_row("Baseline", "Max Drawdown", style_dd(b["max_drawdown_pct"])[0])
+
+    if recommended.empty:
+        table.add_row("Recommended", "Status", "none")
+        return table
+
+    r = recommended.iloc[0]
+    table.add_row("Recommended", "Variant", str(r["variant"]))
+    table.add_row("Recommended", "Hold / Band", f"{int(r['min_hold_bars'])} / {fmt_num(r['short_thr'], 2)}-{fmt_num(r['short_entry_max_prob'], 2)}")
+    table.add_row("Recommended", "Status", style_policy_status(r["promotion_status"]))
+    table.add_row("Recommended", "Trades / Year", fmt_num(r["trades_per_year"], 1))
+    table.add_row("Recommended", "Profit Factor", style_pf(r["profit_factor"])[0])
+    table.add_row("Recommended", "Max Drawdown", style_dd(r["max_drawdown_pct"])[0])
+    table.add_row("Recommended", "Return", style_return(r["return_pct"])[0])
+
+    return table
+
+
+def make_live_candidate_table(live_policy):
+    table = Table(
+        title="Current Live Candidate",
+        title_style="bold cyan",
+        box=box.ROUNDED,
+        show_lines=True,
+        expand=True,
+    )
+
+    table.add_column("Field", style="bold white")
+    table.add_column("Value", style="white")
+
+    if not live_policy:
+        table.add_row("Status", "missing")
+        return table
+
+    candidate = live_policy.get("current_live_candidate") or {}
+    metrics = candidate.get("metrics") or {}
+    params = candidate.get("params") or {}
+
+    table.add_row("Source", str(live_policy.get("current_live_candidate_source", "unknown")))
+    table.add_row("Variant", str(candidate.get("variant", "missing")))
+    table.add_row("Execution / Label", f"{live_policy.get('execution_side', 'unknown')} / {live_policy.get('label_target', 'unknown')}")
+    table.add_row("Hold / Band", f"{params.get('min_hold_bars', 'nan')} / {fmt_num(safe_float(params.get('short_thr')), 2)}-{fmt_num(safe_float(params.get('short_entry_max_prob')), 2)}")
+    table.add_row("Trades / Year", fmt_num(safe_float(metrics.get("trades_per_year")), 1))
+    table.add_row("Avg Hold h", fmt_num(safe_float(metrics.get("avg_trade_duration_hours")), 1))
+    table.add_row("Profit Factor", style_pf(metrics.get("profit_factor"))[0])
+    table.add_row("Max Drawdown", style_dd(metrics.get("max_drawdown_pct"))[0])
+    table.add_row("Return", style_return(metrics.get("return_pct"))[0])
+    table.add_row("Pre-Fee Return est", fmt_pct(safe_float(metrics.get("pre_fee_return_pct_est")), 2))
+    table.add_row("Net / Trade", f"${fmt_num(safe_float(metrics.get('net_pnl_per_trade')), 2)}")
+    table.add_row("Pre-Fee / Trade est", f"${fmt_num(safe_float(metrics.get('pre_fee_pnl_per_trade_est')), 2)}")
+    table.add_row("Fee Drag", fmt_pct(safe_float(metrics.get("fee_drag_return_pct")), 2))
+    table.add_row("Promotion Gate", "passed" if live_policy.get("promotion_gate_has_recommendation") else "baseline fallback")
+    table.add_row("Run / Commit", f"{live_policy.get('run_id', 'unknown')} / {str(live_policy.get('git_commit', 'unknown'))[:12]}")
+
+    evidence = live_policy.get("promotion_evidence") or {}
+    cost_resilience = live_policy.get("execution_cost_resilience") or {}
+    if evidence:
+        table.add_row("Score Delta", fmt_num(safe_float(evidence.get("execution_quality_score_delta")), 1))
+        table.add_row("PF Delta", fmt_num(safe_float(evidence.get("profit_factor_delta")), 3))
+        table.add_row("DD Delta", fmt_pct(safe_float(evidence.get("max_drawdown_pct_delta")), 2))
+    if cost_resilience:
+        if cost_resilience.get("available", True):
+            table.add_row("Cost Resilience", "passed" if cost_resilience.get("passes") else "failed")
+            table.add_row("Cost Stress Max", f"{cost_resilience.get('stress_window_max_multiplier', 'nan')}x")
+        else:
+            table.add_row("Cost Resilience", "not tested for current candidate")
+
+    return table
+
+
+def make_live_manifest_table(live_manifest):
+    table = Table(
+        title="Live Strategy Manifest",
+        title_style="bold cyan",
+        box=box.ROUNDED,
+        show_lines=True,
+        expand=True,
+    )
+
+    table.add_column("Field", style="bold white")
+    table.add_column("Value", style="white")
+
+    if not live_manifest:
+        table.add_row("Status", "missing")
+        return table
+
+    runtime = live_manifest.get("runtime_params", {})
+    validation = live_manifest.get("validation_metrics", {})
+    blockers = live_manifest.get("deployment_blockers", [])
+    cost_resilience = live_manifest.get("execution_cost_resilience") or {}
+
+    table.add_row("Variant", str(live_manifest.get("variant", "missing")))
+    table.add_row("Strategy", str(live_manifest.get("strategy_name", "missing")))
+    table.add_row("Execution / Label", f"{live_manifest.get('execution_side', 'unknown')} / {live_manifest.get('label_target', 'unknown')}")
+    table.add_row("Symbol / Interval", f"{live_manifest.get('symbol', '')} / {live_manifest.get('interval', '')}")
+    table.add_row("Promotion Source", str(live_manifest.get("promotion_source", "unknown")))
+    table.add_row("Promotion Gate", "passed" if live_manifest.get("promotion_gate_passed") else "fallback")
+    table.add_row("Deployment Status", str(live_manifest.get("deployment_status", "unknown")))
+    table.add_row("Trade Enabled", str(live_manifest.get("trade_enabled", False)))
+    if cost_resilience:
+        if cost_resilience.get("available", True):
+            table.add_row("Cost Resilience", "passed" if cost_resilience.get("passes") else "failed")
+            table.add_row("Cost Stress Max", f"{cost_resilience.get('stress_window_max_multiplier', 'nan')}x")
+        else:
+            table.add_row("Cost Resilience", "not tested for current candidate")
+    table.add_row("Entry Min / Max", f"{fmt_num(safe_float(runtime.get('short_thr')), 3)} / {fmt_num(safe_float(runtime.get('short_entry_max_prob')), 3)}")
+    table.add_row("Exit / Hold", f"{fmt_num(safe_float(runtime.get('exit_thr')), 3)} / {runtime.get('min_hold_bars', 'nan')}")
+    table.add_row("Prev Bar / Block Bull", f"{runtime.get('use_prev_bar_signal')} / {runtime.get('block_bull_regime')}")
+    table.add_row("Trades / Year", fmt_num(safe_float(validation.get("trades_per_year")), 1))
+    table.add_row("Profit Factor", style_pf(validation.get("profit_factor"))[0])
+    table.add_row("Max Drawdown", style_dd(validation.get("max_drawdown_pct"))[0])
+    table.add_row("Return", style_return(validation.get("return_pct"))[0])
+    table.add_row("Pre-Fee Return est", fmt_pct(safe_float(validation.get("pre_fee_return_pct_est")), 2))
+    table.add_row("Net / Trade", f"${fmt_num(safe_float(validation.get('net_pnl_per_trade')), 2)}")
+    table.add_row("Pre-Fee / Trade est", f"${fmt_num(safe_float(validation.get('pre_fee_pnl_per_trade_est')), 2)}")
+    table.add_row("Fee Drag", fmt_pct(safe_float(validation.get("fee_drag_return_pct")), 2))
+    table.add_row("Run / Commit", f"{live_manifest.get('run_id', 'unknown')} / {str(live_manifest.get('git_commit', 'unknown'))[:12]}")
+    if blockers:
+        table.add_row("Deployment Blockers", "\n".join(blockers))
+
+    return table
+
+
+def make_execution_policy_table(policy: pd.DataFrame):
+    table = Table(
+        title="Execution Policy Leaderboard",
+        title_style="bold cyan",
+        box=box.ROUNDED,
+        show_lines=False,
+        expand=True,
+    )
+
+    table.add_column("Variant", style="bold white")
+    table.add_column("Status", style="bold white")
+    table.add_column("Hold", justify="right")
+    table.add_column("Band", justify="right")
+    table.add_column("Score", justify="right")
+    table.add_column("Trades/Yr", justify="right")
+    table.add_column("Comm/Trade", justify="right")
+    table.add_column("Avg Hold h", justify="right")
+    table.add_column("PF", justify="right")
+    table.add_column("DD", justify="right")
+
+    policy_latest = latest_policy_snapshot(policy)
+
+    if policy_latest.empty:
+        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+        return table
+
+    policy_latest = policy_latest.sort_values(
+        ["execution_quality_score", "profit_factor", "trades_per_year"],
+        ascending=[False, False, True],
+    )
+
+    for _, row in policy_latest.iterrows():
+        pf_text, pf_style = style_pf(row["profit_factor"])
+        dd_text, dd_style = style_dd(row["max_drawdown_pct"])
+        table.add_row(
+            str(row["variant"]),
+            style_policy_status(row.get("promotion_status", "unknown")),
+            str(int(row["min_hold_bars"])),
+            f"{fmt_num(row['short_thr'], 2)}-{fmt_num(row['short_entry_max_prob'], 2)}",
+            fmt_num(row["execution_quality_score"], 1),
+            fmt_num(row["trades_per_year"], 1),
+            f"${fmt_num(row['commission_per_trade'], 2)}",
+            fmt_num(row["avg_trade_duration_hours"], 1),
+            Text(pf_text, style=pf_style),
+            Text(dd_text, style=dd_style),
         )
 
     return table
@@ -558,6 +925,7 @@ def make_signal_leaderboard_for_regime(df: pd.DataFrame, regime: str, top_n: int
     table.add_column("Timestamp", style="white")
     table.add_column("Source", style="bold white")
     table.add_column("Model", style="bold white")
+    table.add_column("Mode", style="bold white")
     table.add_column("Market", style="bold white")
     table.add_column("Horizon", justify="right")
     table.add_column("Threshold", justify="right")
@@ -568,16 +936,16 @@ def make_signal_leaderboard_for_regime(df: pd.DataFrame, regime: str, top_n: int
     table.add_column("Trades", justify="right")
 
     if df.empty:
-        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+        table.add_row("No data", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
         return table
 
-    x = df.copy()
+    x = filter_active_baseline(df.copy())
     x["auc_gap"] = x["oos_auc"] - x["oos_auc_inverted"]
     x["signal_regime"] = x.apply(classify_signal_regime, axis=1)
     x = x[(x["trades"].fillna(0) >= min_trades) & (x["signal_regime"] == regime)].copy()
 
     if x.empty:
-        table.add_row("No rows", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
+        table.add_row("No rows", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-")
         return table
 
     ranked = x.sort_values(
@@ -596,6 +964,7 @@ def make_signal_leaderboard_for_regime(df: pd.DataFrame, regime: str, top_n: int
             str(row["timestamp"]),
             str(row.get("data_source", "unknown")),
             str(row.get("model", "")),
+            str(row.get("strategy_mode", "legacy_unknown")),
             f"{row['symbol']} {row['interval']}",
             str(int(row["horizon_bars"])),
             str(row["threshold"]),
@@ -608,7 +977,7 @@ def make_signal_leaderboard_for_regime(df: pd.DataFrame, regime: str, top_n: int
 
     return table
 
-def export_html_dashboard(exp: pd.DataFrame):
+def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live_manifest=None):
     import os
     import webbrowser
 
@@ -616,9 +985,11 @@ def export_html_dashboard(exp: pd.DataFrame):
     path = "experiments/reports/dashboard.html"
 
     df = exp.copy()
+    policy = pd.DataFrame() if policy is None else policy.copy()
+
+    df = annotate_experiment_semantics(df)
 
     # core metrics
-    df["edge"] = df["oos_auc_inverted"] - 0.5
     df["auc_gap"] = df["oos_auc"] - df["oos_auc_inverted"]
     df["signal_regime"] = df.apply(classify_signal_regime, axis=1)
 
@@ -675,6 +1046,7 @@ def export_html_dashboard(exp: pd.DataFrame):
             <td>{row.get('timestamp', '')}</td>
             <td>{row.get('data_source', 'unknown')}</td>
             <td>{row.get('model', '')}</td>
+            <td>{row.get('strategy_mode', 'legacy_unknown')}</td>
             <td>{row.get('symbol', '')} {row.get('interval', '')}</td>
             <td>{fmt_int(row.get('horizon_bars'))}</td>
             <td>{row.get('threshold', 'nan')}</td>
@@ -683,7 +1055,7 @@ def export_html_dashboard(exp: pd.DataFrame):
             <td style='color:{color(row.get("oos_auc"), 0.55, 0.52)}'>{fmt_float(row.get("oos_auc"), 4)}</td>
             <td style='color:{color_inv(row.get("oos_auc_inverted"), 0.45, 0.48)}'>{fmt_float(row.get("oos_auc_inverted"), 4)}</td>
             <td style='color:{color(row.get("auc_gap"), 0.05, 0.02)}'>{fmt_float(row.get("auc_gap"), 4)}</td>
-            <td>{fmt_float(row.get("edge"), 4)}</td>
+            <td>{fmt_float(row.get("aligned_edge"), 4)}</td>
 
             <td style='color:{color(-row.get("oos_logloss") if not pd.isna(row.get("oos_logloss")) else float("nan"), -0.69, -0.72)}'>{fmt_float(row.get("oos_logloss"), 4)}</td>
 
@@ -698,7 +1070,7 @@ def export_html_dashboard(exp: pd.DataFrame):
         if df_slice.empty:
             rows = f"""
             <tr>
-                <td colspan="15" style="text-align:center;color:gray;">{empty_msg}</td>
+                <td colspan="16" style="text-align:center;color:gray;">{empty_msg}</td>
             </tr>
             """
         else:
@@ -708,10 +1080,49 @@ def export_html_dashboard(exp: pd.DataFrame):
         <h2>{title}</h2>
         <table>
         <tr>
-            <th>Time</th><th>Source</th><th>Model</th><th>Market</th>
+            <th>Time</th><th>Source</th><th>Model</th><th>Mode</th><th>Market</th>
             <th>H</th><th>Thr</th><th>SigRegime</th>
-            <th>AUC</th><th>invAUC</th><th>Gap</th><th>Edge</th>
+            <th>AUC</th><th>invAUC</th><th>Gap</th><th>AlignedEdge</th>
             <th>LogLoss</th><th>Return</th><th>DD</th><th>Trades</th>
+        </tr>
+        {rows}
+        </table>
+        """
+
+    def make_policy_table(title, df_slice, empty_msg="No policy rows"):
+        if df_slice.empty:
+            rows = f"""
+            <tr>
+                <td colspan="10" style="text-align:center;color:gray;">{empty_msg}</td>
+            </tr>
+            """
+        else:
+            rows = "".join(
+                [
+                    f"""
+                    <tr>
+                        <td>{row.get('variant', '')}</td>
+                        <td>{row.get('promotion_status', '')}</td>
+                        <td>{fmt_int(row.get('min_hold_bars'))}</td>
+                        <td>{fmt_float(row.get('short_entry_max_prob'), 2)}</td>
+                        <td>{fmt_float(row.get('execution_quality_score'), 1)}</td>
+                        <td>{fmt_float(row.get('trades_per_year'), 1)}</td>
+                        <td>${fmt_float(row.get('commission_per_trade'), 2)}</td>
+                        <td>{fmt_float(row.get('avg_trade_duration_hours'), 1)}</td>
+                        <td>{fmt_float(row.get('profit_factor'), 3)}</td>
+                        <td>{fmt_pct_html(row.get('max_drawdown_pct'), 2)}</td>
+                    </tr>
+                    """
+                    for _, row in df_slice.iterrows()
+                ]
+            )
+
+        return f"""
+        <h2>{title}</h2>
+        <table>
+        <tr>
+            <th>Variant</th><th>Status</th><th>Hold</th><th>Cap</th><th>Score</th>
+            <th>Trades/Yr</th><th>Comm/Trade</th><th>Avg Hold h</th><th>PF</th><th>DD</th>
         </tr>
         {rows}
         </table>
@@ -719,34 +1130,150 @@ def export_html_dashboard(exp: pd.DataFrame):
 
     # sections
     latest = df.head(10)
+    baseline_df = filter_active_baseline(df)
+    policy_latest = policy.sort_values("timestamp", ascending=False).copy() if not policy.empty else policy
+    policy_baseline = policy_latest[policy_latest["promotion_status"] == "baseline"].head(1) if not policy.empty else policy
+    policy_recommended = policy_latest[policy_latest["promotion_status"] == "recommended"].head(1) if not policy.empty else policy
+    policy_board = policy_latest.head(10) if not policy.empty else policy
+    live_candidate = (live_policy or {}).get("current_live_candidate") if live_policy else None
+    live_candidate_metrics = live_candidate.get("metrics", {}) if live_candidate else {}
+    live_candidate_params = live_candidate.get("params", {}) if live_candidate else {}
+    live_manifest_runtime = (live_manifest or {}).get("runtime_params", {}) if live_manifest else {}
+    live_manifest_validation = (live_manifest or {}).get("validation_metrics", {}) if live_manifest else {}
+    live_manifest_blockers = (live_manifest or {}).get("deployment_blockers", []) if live_manifest else []
+    live_policy_cost_resilience = (live_policy or {}).get("execution_cost_resilience", {}) if live_policy else {}
+    live_manifest_cost_resilience = (live_manifest or {}).get("execution_cost_resilience", {}) if live_manifest else {}
+
+    def make_live_candidate_html():
+        if not live_policy or not live_candidate:
+            return """
+            <h2>Current Live Candidate</h2>
+            <table>
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Status</td><td>missing</td></tr>
+            </table>
+            """
+
+        rows = [
+            ("Source", live_policy.get("current_live_candidate_source", "")),
+            ("Variant", live_candidate.get("variant", "")),
+            ("Execution / Label", f"{live_policy.get('execution_side', '')} / {live_policy.get('label_target', '')}"),
+            ("Hold / Cap", f"{live_candidate_params.get('min_hold_bars', '')} / {fmt_float(live_candidate_params.get('short_entry_max_prob'), 2)}"),
+            ("Trades / Year", fmt_float(live_candidate_metrics.get("trades_per_year"), 1)),
+            ("Avg Hold h", fmt_float(live_candidate_metrics.get("avg_trade_duration_hours"), 1)),
+            ("Profit Factor", fmt_float(live_candidate_metrics.get("profit_factor"), 3)),
+            ("Max Drawdown", fmt_pct_html(live_candidate_metrics.get("max_drawdown_pct"), 2)),
+            ("Return", fmt_pct_html(live_candidate_metrics.get("return_pct"), 2)),
+            ("Pre-Fee Return est", fmt_pct_html(live_candidate_metrics.get("pre_fee_return_pct_est"), 2)),
+            ("Net / Trade", f"${fmt_float(live_candidate_metrics.get('net_pnl_per_trade'), 2)}"),
+            ("Pre-Fee / Trade est", f"${fmt_float(live_candidate_metrics.get('pre_fee_pnl_per_trade_est'), 2)}"),
+            ("Fee Drag", fmt_pct_html(live_candidate_metrics.get("fee_drag_return_pct"), 2)),
+            ("Promotion Gate", "passed" if live_policy.get("promotion_gate_has_recommendation") else "baseline fallback"),
+            ("Run / Commit", f"{live_policy.get('run_id', '')} / {str(live_policy.get('git_commit', ''))[:12]}"),
+        ]
+
+        evidence = live_policy.get("promotion_evidence") or {}
+        if evidence:
+            rows.extend([
+                ("Score Delta", fmt_float(evidence.get("execution_quality_score_delta"), 1)),
+                ("PF Delta", fmt_float(evidence.get("profit_factor_delta"), 3)),
+                ("DD Delta", fmt_pct_html(evidence.get("max_drawdown_pct_delta"), 2)),
+            ])
+        if live_policy_cost_resilience:
+            if live_policy_cost_resilience.get("available", True):
+                rows.extend([
+                    ("Cost Resilience", "passed" if live_policy_cost_resilience.get("passes") else "failed"),
+                    ("Cost Stress Max", f"{live_policy_cost_resilience.get('stress_window_max_multiplier', '')}x"),
+                ])
+            else:
+                rows.append(("Cost Resilience", "not tested for current candidate"))
+
+        row_html = "".join([f"<tr><td>{label}</td><td>{value}</td></tr>" for label, value in rows])
+        return f"""
+        <h2>Current Live Candidate</h2>
+        <table>
+        <tr><th>Field</th><th>Value</th></tr>
+        {row_html}
+        </table>
+        """
+
+    def make_live_manifest_html():
+        if not live_manifest:
+            return """
+            <h2>Live Strategy Manifest</h2>
+            <table>
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Status</td><td>missing</td></tr>
+            </table>
+            """
+
+        rows = [
+            ("Variant", live_manifest.get("variant", "")),
+            ("Strategy", live_manifest.get("strategy_name", "")),
+            ("Execution / Label", f"{live_manifest.get('execution_side', '')} / {live_manifest.get('label_target', '')}"),
+            ("Symbol / Interval", f"{live_manifest.get('symbol', '')} / {live_manifest.get('interval', '')}"),
+            ("Promotion Source", live_manifest.get("promotion_source", "")),
+            ("Promotion Gate", "passed" if live_manifest.get("promotion_gate_passed") else "fallback"),
+            ("Deployment Status", live_manifest.get("deployment_status", "")),
+            ("Trade Enabled", str(live_manifest.get("trade_enabled", False))),
+            ("Entry Min / Max", f"{fmt_float(live_manifest_runtime.get('short_thr'), 3)} / {fmt_float(live_manifest_runtime.get('short_entry_max_prob'), 3)}"),
+            ("Exit / Hold", f"{fmt_float(live_manifest_runtime.get('exit_thr'), 3)} / {live_manifest_runtime.get('min_hold_bars', '')}"),
+            ("Prev Bar / Block Bull", f"{live_manifest_runtime.get('use_prev_bar_signal')} / {live_manifest_runtime.get('block_bull_regime')}"),
+            ("Trades / Year", fmt_float(live_manifest_validation.get("trades_per_year"), 1)),
+            ("Profit Factor", fmt_float(live_manifest_validation.get("profit_factor"), 3)),
+            ("Max Drawdown", fmt_pct_html(live_manifest_validation.get("max_drawdown_pct"), 2)),
+            ("Return", fmt_pct_html(live_manifest_validation.get("return_pct"), 2)),
+            ("Pre-Fee Return est", fmt_pct_html(live_manifest_validation.get("pre_fee_return_pct_est"), 2)),
+            ("Net / Trade", f"${fmt_float(live_manifest_validation.get('net_pnl_per_trade'), 2)}"),
+            ("Pre-Fee / Trade est", f"${fmt_float(live_manifest_validation.get('pre_fee_pnl_per_trade_est'), 2)}"),
+            ("Fee Drag", fmt_pct_html(live_manifest_validation.get("fee_drag_return_pct"), 2)),
+            ("Run / Commit", f"{live_manifest.get('run_id', '')} / {str(live_manifest.get('git_commit', ''))[:12]}"),
+        ]
+        if live_manifest_cost_resilience:
+            if live_manifest_cost_resilience.get("available", True):
+                rows.extend([
+                    ("Cost Resilience", "passed" if live_manifest_cost_resilience.get("passes") else "failed"),
+                    ("Cost Stress Max", f"{live_manifest_cost_resilience.get('stress_window_max_multiplier', '')}x"),
+                ])
+            else:
+                rows.append(("Cost Resilience", "not tested for current candidate"))
+        if live_manifest_blockers:
+            rows.append(("Deployment Blockers", "<br>".join(live_manifest_blockers)))
+        row_html = "".join([f"<tr><td>{label}</td><td>{value}</td></tr>" for label, value in rows])
+        return f"""
+        <h2>Live Strategy Manifest</h2>
+        <table>
+        <tr><th>Field</th><th>Value</th></tr>
+        {row_html}
+        </table>
+        """
 
     # enforce sparse filter in HTML best signal section
-    best_signal = df[df["trades"].fillna(0) >= 30].sort_values(
+    best_signal = baseline_df[baseline_df["trades"].fillna(0) >= 30].sort_values(
         ["oos_auc", "auc_gap", "oos_logloss"],
         ascending=[False, False, True]
     ).head(10)
 
-    # fix ranking bug: better edge means LOWER inverted AUC, so sort edge ascending
-    best_edge = df[df["trades"].fillna(0) >= 30].sort_values(
-        ["edge", "oos_auc", "auc_gap"],
-        ascending=[True, False, False]
+    best_edge = baseline_df[baseline_df["trades"].fillna(0) >= 30].sort_values(
+        ["aligned_edge", "oos_auc", "auc_gap"],
+        ascending=[False, False, False]
     ).head(10)
 
-    best_return = df[df["trades"].fillna(0) >= 30].sort_values(
+    best_return = baseline_df[baseline_df["trades"].fillna(0) >= 30].sort_values(
         "return_pct", ascending=False
     ).head(10)
 
-    strong_signal = df[
-        (df["trades"].fillna(0) >= 30) &
-        (df["signal_regime"] == "strong")
+    strong_signal = baseline_df[
+        (baseline_df["trades"].fillna(0) >= 30) &
+        (baseline_df["signal_regime"] == "strong")
     ].sort_values(
         ["oos_auc", "auc_gap", "oos_logloss"],
         ascending=[False, False, True]
     ).head(5)
 
-    moderate_signal = df[
-        (df["trades"].fillna(0) >= 30) &
-        (df["signal_regime"] == "moderate")
+    moderate_signal = baseline_df[
+        (baseline_df["trades"].fillna(0) >= 30) &
+        (baseline_df["signal_regime"] == "moderate")
     ].sort_values(
         ["oos_auc", "auc_gap", "oos_logloss"],
         ascending=[False, False, True]
@@ -789,11 +1316,16 @@ def export_html_dashboard(exp: pd.DataFrame):
     <h1>📊 ML Trading Research Dashboard</h1>
 
     {make_table("Latest Runs", latest)}
-    {make_table("Best Signal (AUC, trades>=30)", best_signal, "No rows pass trades>=30")}
-    {make_table("Best Edge (trades>=30)", best_edge, "No rows pass trades>=30")}
-    {make_table("Best Return (trades>=30)", best_return, "No rows pass trades>=30")}
-    {make_table("Signal Leaderboard: strong regime", strong_signal, "No strong rows")}
-    {make_table("Signal Leaderboard: moderate regime", moderate_signal, "No moderate rows")}
+    {make_live_candidate_html()}
+    {make_live_manifest_html()}
+    {make_policy_table("Execution Policy: Baseline", policy_baseline, "No baseline policy row")}
+    {make_policy_table("Execution Policy: Recommended Candidate", policy_recommended, "No recommended policy candidate")}
+    {make_policy_table("Execution Policy Leaderboard", policy_board)}
+    {make_table("Active Baseline: Best Signal (AUC, trades>=30)", best_signal, "No active-baseline rows pass trades>=30")}
+    {make_table("Active Baseline: Best Aligned Edge (trades>=30)", best_edge, "No active-baseline rows pass trades>=30")}
+    {make_table("Active Baseline: Best Return (trades>=30)", best_return, "No active-baseline rows pass trades>=30")}
+    {make_table("Active Baseline: strong signal regime", strong_signal, "No strong active-baseline rows")}
+    {make_table("Active Baseline: moderate signal regime", moderate_signal, "No moderate active-baseline rows")}
 
     </body>
     </html>
@@ -819,9 +1351,14 @@ def main():
         print(f"⚠️ Failed to read fold diagnostics: {e}")
         folds = pd.DataFrame()
 
+    policy = load_policy_log()
+    live_policy = load_live_policy()
+    live_manifest = load_live_manifest()
+
     numeric_cols = [
         "commission", "lookback_weeks", "horizon_bars", "threshold", "train_size", "test_size", "step_size",
-        "purge_size", "embargo_size", "calibrator_val_frac", "rows_backtest", "oos_auc",
+        "purge_size", "embargo_size", "calibrator_val_frac", "strategy_short_entry_min_prob",
+        "strategy_short_entry_max_prob", "strategy_exit_prob", "strategy_min_hold_bars", "rows_backtest", "oos_auc",
         "oos_auc_inverted", "oos_logloss", "buy_hold_return_pct", "return_over_bh",
         "score_ret_dd", "return_pct", "max_drawdown_pct", "sharpe",
         "profit_factor", "trades", "exposure_pct", "commissions_paid", "equity_final"
@@ -841,34 +1378,37 @@ def main():
 
     exp = exp.sort_values("timestamp", ascending=False).reset_index(drop=True)
 
-    # 🔥 add edge metric
-    if "oos_auc_inverted" in exp.columns:
-        exp["edge"] = exp["oos_auc_inverted"] - 0.5
+    exp = annotate_experiment_semantics(exp)
+    baseline_exp = filter_active_baseline(exp)
 
     latest = exp.iloc[0]
-    best_signal = exp.assign(auc_gap=exp["oos_auc"] - exp["oos_auc_inverted"]).sort_values(
+    best_signal = baseline_exp.assign(auc_gap=baseline_exp["oos_auc"] - baseline_exp["oos_auc_inverted"]).sort_values(
         ["oos_auc", "auc_gap", "oos_logloss"],
         ascending=[False, False, True],
     ).iloc[0]
-    best_return = exp.sort_values("return_pct", ascending=False).iloc[0]
-    best_score = exp.sort_values("score_ret_dd", ascending=False).iloc[0] if "score_ret_dd" in exp.columns else latest
+    best_return = baseline_exp.sort_values("return_pct", ascending=False).iloc[0]
+    best_score = baseline_exp.sort_values("score_ret_dd", ascending=False).iloc[0] if "score_ret_dd" in baseline_exp.columns else latest
 
     console.print(Panel("[bold green]Experiment Research Dashboard[/bold green]", expand=False))
     console.print(make_research_focus_table(exp))
+    console.print(make_live_candidate_table(live_policy))
+    console.print(make_live_manifest_table(live_manifest))
+    console.print(make_execution_policy_summary_table(policy))
+    console.print(make_execution_policy_table(policy))
     console.print(make_best_signal_by_regime_table(exp))
     console.print(make_run_table(latest, "Latest Run"))
-    console.print(make_run_table(best_signal, "Best by Signal Quality"))
-    console.print(make_run_table(best_return, "Best by Return"))
-    console.print(make_run_table(best_score, "Best by Return / |Drawdown|"))
-    console.print(make_signal_leaderboard_table(exp, "Leaderboard: Signal Quality (trades>=30)", top_n=10, min_trades=30))
+    console.print(make_run_table(best_signal, "Best Active Baseline by Signal Quality"))
+    console.print(make_run_table(best_return, "Best Active Baseline by Return"))
+    console.print(make_run_table(best_score, "Best Active Baseline by Return / |Drawdown|"))
+    console.print(make_signal_leaderboard_table(exp, "Leaderboard: Active Baseline Signal Quality (trades>=30)", top_n=10, min_trades=30))
     console.print(make_signal_leaderboard_for_regime(exp, "strong", top_n=5, min_trades=30))
     console.print(make_signal_leaderboard_for_regime(exp, "moderate", top_n=5, min_trades=30))
-    console.print(make_backtest_leaderboard_table(exp, "Leaderboard: Best Return (trades>=30)", "return_pct", ascending=False, min_trades=30))
-    console.print(make_backtest_leaderboard_table(exp, "Leaderboard: Best Return / |DD| (trades>=30)", "score_ret_dd", ascending=False, min_trades=30))
+    console.print(make_backtest_leaderboard_table(exp, "Leaderboard: Active Baseline Best Return (trades>=30)", "return_pct", ascending=False, min_trades=30))
+    console.print(make_backtest_leaderboard_table(exp, "Leaderboard: Active Baseline Return / |DD| (trades>=30)", "score_ret_dd", ascending=False, min_trades=30))
     console.print(make_fold_summary_table(folds))
 
     # 🔥 export dashboard
-    export_html_dashboard(exp)
+    export_html_dashboard(exp, policy, live_policy, live_manifest)
 
 if __name__ == "__main__":
     main()

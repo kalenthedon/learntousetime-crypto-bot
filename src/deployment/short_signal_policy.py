@@ -1,0 +1,70 @@
+from typing import Optional
+
+
+ACTION_HOLD = "hold"
+ACTION_ENTER_SHORT = "enter_short"
+ACTION_EXIT_SHORT = "exit_short"
+
+
+def validate_short_policy_params(params: dict) -> dict:
+    short_thr = float(params.get("short_thr", float("nan")))
+    short_entry_max_prob = float(params.get("short_entry_max_prob", float("nan")))
+    exit_thr = float(params.get("exit_thr", float("nan")))
+    min_hold_bars = int(params.get("min_hold_bars", 0))
+
+    if not (0.0 <= short_thr <= 1.0):
+        raise ValueError("short_thr must be within [0, 1].")
+    if not (0.0 <= short_entry_max_prob <= 1.0):
+        raise ValueError("short_entry_max_prob must be within [0, 1].")
+    if short_entry_max_prob < short_thr:
+        raise ValueError("short_entry_max_prob must be >= short_thr.")
+    if not (0.0 <= exit_thr <= 1.0):
+        raise ValueError("exit_thr must be within [0, 1].")
+    if min_hold_bars < 0:
+        raise ValueError("min_hold_bars must be >= 0.")
+
+    return {
+        "short_thr": short_thr,
+        "short_entry_max_prob": short_entry_max_prob,
+        "exit_thr": exit_thr,
+        "min_hold_bars": min_hold_bars,
+        "use_prev_bar_signal": bool(params.get("use_prev_bar_signal", True)),
+        "block_bull_regime": bool(params.get("block_bull_regime", False)),
+        "sideways_only": bool(params.get("sideways_only", False)),
+    }
+
+
+def decide_short_signal_action(
+    probability: float,
+    params: dict,
+    regime: Optional[str] = None,
+    in_short_position: bool = False,
+    held_bars: int = 0,
+) -> str:
+    cfg = validate_short_policy_params(params)
+
+    if probability != probability:
+        return ACTION_HOLD
+
+    regime_norm = None if regime is None else str(regime).strip().lower()
+
+    if in_short_position:
+        if probability < cfg["exit_thr"]:
+            if held_bars < cfg["min_hold_bars"]:
+                return ACTION_HOLD
+            return ACTION_EXIT_SHORT
+        return ACTION_HOLD
+
+    if (cfg["block_bull_regime"] or cfg["sideways_only"]) and regime_norm is None:
+        return ACTION_HOLD
+
+    if cfg["sideways_only"] and regime_norm != "sideways":
+        return ACTION_HOLD
+
+    if cfg["block_bull_regime"] and regime_norm == "bull":
+        return ACTION_HOLD
+
+    if cfg["short_thr"] < probability < cfg["short_entry_max_prob"]:
+        return ACTION_ENTER_SHORT
+
+    return ACTION_HOLD

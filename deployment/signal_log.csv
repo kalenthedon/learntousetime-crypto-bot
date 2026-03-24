@@ -1,0 +1,2 @@
+timestamp,bar_timestamp,action,shadow_action,trade_enabled,deployment_status,proba,proba_raw,regime,in_short_before,held_bars_before,in_short_after,held_bars_after,manifest_variant,model_fold_id
+2026-03-24T07:49:56.869627,2026-03-24 07:00:00+00:00,hold,hold,False,shadow,0.5096200085307337,0.4072031955096055,bull,False,0,False,0,policy_sideways_only_hold_6_cap_0.62,56
