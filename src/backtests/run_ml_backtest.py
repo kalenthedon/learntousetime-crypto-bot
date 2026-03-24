@@ -420,6 +420,7 @@ def log_execution_policy_diags(
         "min_price_vs_ema50",
         "exit_on_bull_regime",
         "exit_price_vs_ema50",
+        "stop_loss_pct",
         "return_pct",
         "max_drawdown_pct",
         "sharpe",
@@ -644,6 +645,7 @@ def write_live_candidate_policy(
                     "min_price_vs_ema50": float(row.get("min_price_vs_ema50", float("-inf"))),
                     "exit_on_bull_regime": bool(row.get("exit_on_bull_regime", False)),
                     "exit_price_vs_ema50": float(row.get("exit_price_vs_ema50", float("-inf"))),
+                    "stop_loss_pct": float(row.get("stop_loss_pct", -1.0)),
                 },
                 "metrics": {
                     "return_pct": float(row.get("return_pct", float("nan"))),
@@ -839,6 +841,7 @@ def summarize_bt_stats(name: str, strategy_name: str, stats, params=None) -> dic
         "min_price_vs_ema50": float(params.get("min_price_vs_ema50", float("-inf"))),
         "exit_on_bull_regime": bool(params.get("exit_on_bull_regime", False)),
         "exit_price_vs_ema50": float(params.get("exit_price_vs_ema50", float("-inf"))),
+        "stop_loss_pct": float(params.get("stop_loss_pct", -1.0)),
     }
 
 def print_strategy_ablation_summary(rows: list) -> None:
@@ -976,6 +979,8 @@ def build_execution_policy_runs(policy_run_set: str = "full") -> list:
         {"name": "policy_sideways_only_hold_9_band_0.50_0.70_exitbull", "base": {**sideways_only_base, "short_thr": 0.50, "exit_on_bull_regime": True}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_9_band_0.50_0.70_exitp2ema_0p0000", "base": {**sideways_only_base, "short_thr": 0.50, "exit_price_vs_ema50": 0.0}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_9_band_0.50_0.70_exitbull_p2ema_0p0000", "base": {**sideways_only_base, "short_thr": 0.50, "exit_on_bull_regime": True, "exit_price_vs_ema50": 0.0}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_9_band_0.50_0.70_stoploss_5p5", "base": {**sideways_only_base, "short_thr": 0.50, "stop_loss_pct": 5.5}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_9_band_0.50_0.70_stoploss_6p0", "base": {**sideways_only_base, "short_thr": 0.50, "stop_loss_pct": 6.0}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_9_band_0.49_0.70", "base": {**sideways_only_base, "short_thr": 0.49}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_9_band_0.51_0.70", "base": {**sideways_only_base, "short_thr": 0.51}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_9_band_0.52_0.70", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
@@ -987,6 +992,8 @@ def build_execution_policy_runs(policy_run_set: str = "full") -> list:
         {"name": "policy_sideways_only_hold_10_band_0.50_0.70_exitbull", "base": {**sideways_only_base, "short_thr": 0.50, "exit_on_bull_regime": True}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_10_band_0.50_0.70_exitp2ema_0p0000", "base": {**sideways_only_base, "short_thr": 0.50, "exit_price_vs_ema50": 0.0}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_10_band_0.50_0.70_exitbull_p2ema_0p0000", "base": {**sideways_only_base, "short_thr": 0.50, "exit_on_bull_regime": True, "exit_price_vs_ema50": 0.0}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_10_band_0.50_0.70_stoploss_5p5", "base": {**sideways_only_base, "short_thr": 0.50, "stop_loss_pct": 5.5}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_only_hold_10_band_0.50_0.70_stoploss_6p0", "base": {**sideways_only_base, "short_thr": 0.50, "stop_loss_pct": 6.0}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_10_band_0.49_0.70", "base": {**sideways_only_base, "short_thr": 0.49}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_10_band_0.51_0.70", "base": {**sideways_only_base, "short_thr": 0.51}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_10_band_0.52_0.70", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
@@ -1060,6 +1067,8 @@ def build_execution_policy_runs(policy_run_set: str = "full") -> list:
             "policy_sideways_only_hold_9_band_0.50_0.70_exitbull",
             "policy_sideways_only_hold_9_band_0.50_0.70_exitp2ema_0p0000",
             "policy_sideways_only_hold_9_band_0.50_0.70_exitbull_p2ema_0p0000",
+            "policy_sideways_only_hold_9_band_0.50_0.70_stoploss_5p5",
+            "policy_sideways_only_hold_9_band_0.50_0.70_stoploss_6p0",
             "policy_sideways_only_hold_9_band_0.52_0.70",
             "policy_sideways_only_hold_10_band_0.49_0.70",
             "policy_sideways_only_hold_10_band_0.50_0.70",
@@ -1070,6 +1079,8 @@ def build_execution_policy_runs(policy_run_set: str = "full") -> list:
             "policy_sideways_only_hold_10_band_0.50_0.70_exitbull",
             "policy_sideways_only_hold_10_band_0.50_0.70_exitp2ema_0p0000",
             "policy_sideways_only_hold_10_band_0.50_0.70_exitbull_p2ema_0p0000",
+            "policy_sideways_only_hold_10_band_0.50_0.70_stoploss_5p5",
+            "policy_sideways_only_hold_10_band_0.50_0.70_stoploss_6p0",
             "policy_sideways_only_hold_11_band_0.49_0.70",
             "policy_sideways_only_hold_11_band_0.50_0.70",
             "policy_sideways_only_hold_11_band_0.50_0.72",
@@ -1325,6 +1336,7 @@ def log_experiment(config: dict, metrics: dict, log_path: str = "experiments/exp
         "strategy_max_hold_bars",
         "strategy_exit_on_bull_regime",
         "strategy_exit_price_vs_ema50",
+        "strategy_stop_loss_pct",
         "strategy_use_prev_bar_signal",
         "rows_backtest",
         "oos_auc",
@@ -2022,6 +2034,7 @@ def run(
         "strategy_max_hold_bars": selected["params"].get("max_hold_bars", -1),
         "strategy_exit_on_bull_regime": selected["params"].get("exit_on_bull_regime", False),
         "strategy_exit_price_vs_ema50": selected["params"].get("exit_price_vs_ema50", float("-inf")),
+        "strategy_stop_loss_pct": selected["params"].get("stop_loss_pct", -1.0),
         "strategy_use_prev_bar_signal": selected["params"]["use_prev_bar_signal"],
     }
 

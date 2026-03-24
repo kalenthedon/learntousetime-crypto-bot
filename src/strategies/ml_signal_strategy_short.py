@@ -32,6 +32,7 @@ class MLSignalStrategyShort(Strategy):
     min_price_vs_ema50 = float("-inf")
     exit_on_bull_regime = False
     exit_price_vs_ema50 = float("-inf")
+    stop_loss_pct = -1.0
 
     def init(self):
         df = self.data.df
@@ -53,6 +54,7 @@ class MLSignalStrategyShort(Strategy):
                 "min_price_vs_ema50": self.min_price_vs_ema50,
                 "exit_on_bull_regime": self.exit_on_bull_regime,
                 "exit_price_vs_ema50": self.exit_price_vs_ema50,
+                "stop_loss_pct": self.stop_loss_pct,
             }
         )
         self.short_thr = validated["short_thr"]
@@ -67,6 +69,7 @@ class MLSignalStrategyShort(Strategy):
         self.min_price_vs_ema50 = validated["min_price_vs_ema50"]
         self.exit_on_bull_regime = validated["exit_on_bull_regime"]
         self.exit_price_vs_ema50 = validated["exit_price_vs_ema50"]
+        self.stop_loss_pct = validated["stop_loss_pct"]
 
     def next(self):
         df = self.data.df
@@ -91,10 +94,14 @@ class MLSignalStrategyShort(Strategy):
 
         # exits always allowed
         held_bars = 0 if self.entry_bar is None else len(df) - self.entry_bar
+        unrealized_return_pct = None
+        if self.position and self.position.is_short:
+            unrealized_return_pct = float(self.position.pl_pct) * 100.0
         action = decide_short_signal_action(
             probability=p,
             regime=regime,
             price_vs_ema50=price_vs_ema50,
+            unrealized_return_pct=unrealized_return_pct,
             in_short_position=bool(self.position and self.position.is_short),
             held_bars=held_bars,
             params={
@@ -110,6 +117,7 @@ class MLSignalStrategyShort(Strategy):
                 "min_price_vs_ema50": self.min_price_vs_ema50,
                 "exit_on_bull_regime": self.exit_on_bull_regime,
                 "exit_price_vs_ema50": self.exit_price_vs_ema50,
+                "stop_loss_pct": self.stop_loss_pct,
             },
         )
 

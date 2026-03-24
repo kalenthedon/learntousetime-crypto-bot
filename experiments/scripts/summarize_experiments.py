@@ -231,7 +231,7 @@ def load_policy_log() -> pd.DataFrame:
 
     numeric_cols = [
         "horizon_bars", "threshold", "short_thr", "short_entry_max_prob", "exit_thr",
-        "min_hold_bars", "max_hold_bars", "min_price_vs_ema50", "exit_price_vs_ema50", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
+        "min_hold_bars", "max_hold_bars", "min_price_vs_ema50", "exit_price_vs_ema50", "stop_loss_pct", "return_pct", "max_drawdown_pct", "sharpe", "profit_factor",
         "trades", "exposure_pct", "buy_hold_return_pct", "commissions_paid",
         "commission_per_trade", "net_pnl_total", "net_pnl_per_trade",
         "fee_drag_return_pct", "pre_fee_return_pct_est", "pre_fee_pnl_per_trade_est",
@@ -380,6 +380,10 @@ def make_run_table(row, title):
         exit_p2ema = row.get("strategy_exit_price_vs_ema50")
         exit_p2ema_text = "none" if pd.isna(exit_p2ema) or float(exit_p2ema) == float("-inf") else fmt_num(exit_p2ema, 4)
         table.add_row("Config", "Exit Price vs EMA50", exit_p2ema_text)
+    if "strategy_stop_loss_pct" in row.index:
+        stop_loss = row.get("strategy_stop_loss_pct")
+        stop_loss_text = "none" if pd.isna(stop_loss) or float(stop_loss) == -1.0 else fmt_num(stop_loss, 2)
+        table.add_row("Config", "Stop Loss %", stop_loss_text)
     if "strategy_use_prev_bar_signal" in row.index:
         table.add_row("Config", "Use Prev Bar Signal", str(row.get("strategy_use_prev_bar_signal", "")))
     table.add_row(
@@ -864,6 +868,8 @@ def make_live_manifest_table(live_manifest):
     table.add_row("Min Price vs EMA50", fmt_num(safe_float(runtime.get('min_price_vs_ema50')), 4))
     exit_p2ema = safe_float(runtime.get("exit_price_vs_ema50"))
     table.add_row("Exit Price vs EMA50", "none" if exit_p2ema == float("-inf") else fmt_num(exit_p2ema, 4))
+    stop_loss = safe_float(runtime.get("stop_loss_pct"))
+    table.add_row("Stop Loss %", "none" if stop_loss == -1.0 else fmt_num(stop_loss, 2))
     table.add_row(
         "Prev / Block / EMA / ExitBull",
         f"{runtime.get('use_prev_bar_signal')} / {runtime.get('block_bull_regime')} / {runtime.get('require_above_ema50', False)} / {runtime.get('exit_on_bull_regime', False)}",
@@ -1242,6 +1248,7 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
             ("Max Hold Bars", "none" if safe_float(live_manifest_runtime.get('max_hold_bars')) == -1 else str(live_manifest_runtime.get('max_hold_bars', ''))),
             ("Min Price vs EMA50", fmt_float(live_manifest_runtime.get('min_price_vs_ema50'), 4)),
             ("Exit Price vs EMA50", "none" if safe_float(live_manifest_runtime.get('exit_price_vs_ema50')) == -1 * float("inf") else fmt_float(live_manifest_runtime.get('exit_price_vs_ema50'), 4)),
+            ("Stop Loss %", "none" if safe_float(live_manifest_runtime.get('stop_loss_pct')) == -1.0 else fmt_float(live_manifest_runtime.get('stop_loss_pct'), 2)),
             (
                 "Prev / Block / EMA / ExitBull",
                 f"{live_manifest_runtime.get('use_prev_bar_signal')} / {live_manifest_runtime.get('block_bull_regime')} / {live_manifest_runtime.get('require_above_ema50', False)} / {live_manifest_runtime.get('exit_on_bull_regime', False)}",
@@ -1386,7 +1393,7 @@ def main():
         "commission", "lookback_weeks", "horizon_bars", "threshold", "train_size", "test_size", "step_size",
         "purge_size", "embargo_size", "calibrator_val_frac", "strategy_short_entry_min_prob",
         "strategy_short_entry_max_prob", "strategy_exit_prob", "strategy_min_hold_bars", "strategy_max_hold_bars",
-        "strategy_exit_price_vs_ema50", "rows_backtest", "oos_auc",
+        "strategy_exit_price_vs_ema50", "strategy_stop_loss_pct", "rows_backtest", "oos_auc",
         "oos_auc_inverted", "oos_logloss", "buy_hold_return_pct", "return_over_bh",
         "score_ret_dd", "return_pct", "max_drawdown_pct", "sharpe",
         "profit_factor", "trades", "exposure_pct", "commissions_paid", "equity_final"

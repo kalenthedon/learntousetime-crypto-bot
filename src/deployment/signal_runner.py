@@ -49,6 +49,7 @@ def run_signal_cycle(
 
     bar_timestamp = str(inference["timestamp"])
     regime = inference.get("market_regime")
+    current_price = float(raw_bars["Close"].iloc[-1])
 
     if state.get("last_bar_timestamp") == bar_timestamp:
         return {
@@ -62,11 +63,17 @@ def run_signal_cycle(
 
     in_short_before = bool(state.get("in_short_position", False))
     held_bars_before = int(state.get("held_bars", 0))
+    entry_price_before = state.get("entry_price")
+    unrealized_return_pct = None
+    if in_short_before and entry_price_before is not None:
+        entry_price_before = float(entry_price_before)
+        unrealized_return_pct = ((entry_price_before - current_price) / entry_price_before) * 100.0
 
     action = decide_action_from_manifest(
         probability=float(inference["proba"]),
         regime=regime,
         price_vs_ema50=float(inference.get("price_vs_ema50", float("nan"))),
+        unrealized_return_pct=unrealized_return_pct,
         in_short_position=in_short_before,
         held_bars=held_bars_before,
         manifest=manifest,
@@ -75,6 +82,7 @@ def run_signal_cycle(
         probability=float(inference["proba"]),
         regime=regime,
         price_vs_ema50=float(inference.get("price_vs_ema50", float("nan"))),
+        unrealized_return_pct=unrealized_return_pct,
         in_short_position=in_short_before,
         held_bars=held_bars_before,
         manifest=manifest,
@@ -84,6 +92,7 @@ def run_signal_cycle(
 
     in_short_after = in_short_before
     held_bars_after = held_bars_before
+    entry_price_after = entry_price_before
 
     if in_short_before:
         held_bars_after += 1
@@ -91,13 +100,16 @@ def run_signal_cycle(
     if action == "enter_short" and not in_short_before:
         in_short_after = True
         held_bars_after = 0
+        entry_price_after = current_price
     elif action == "exit_short" and in_short_before:
         in_short_after = False
         held_bars_after = 0
+        entry_price_after = None
 
     new_state = {
         "in_short_position": in_short_after,
         "held_bars": held_bars_after,
+        "entry_price": entry_price_after,
         "last_bar_timestamp": bar_timestamp,
         "last_signal": action,
         "last_shadow_signal": shadow_action,
@@ -130,6 +142,9 @@ def run_signal_cycle(
         "held_bars_before": held_bars_before,
         "in_short_after": in_short_after,
         "held_bars_after": held_bars_after,
+        "entry_price": entry_price_after,
+        "current_price": current_price,
+        "unrealized_return_pct": unrealized_return_pct,
         "manifest_variant": manifest["variant"],
         "model_fold_id": inference.get("fold_id"),
     }

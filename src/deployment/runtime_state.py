@@ -14,6 +14,7 @@ def load_runtime_state(path: str = RUNTIME_STATE_PATH) -> dict:
         return {
             "in_short_position": False,
             "held_bars": 0,
+            "entry_price": None,
             "last_bar_timestamp": None,
             "last_signal": None,
             "updated_at": None,
@@ -48,6 +49,9 @@ def append_signal_log(row: dict, path: str = SIGNAL_LOG_PATH) -> None:
         "held_bars_before",
         "in_short_after",
         "held_bars_after",
+        "entry_price",
+        "current_price",
+        "unrealized_return_pct",
         "manifest_variant",
         "model_fold_id",
     ]

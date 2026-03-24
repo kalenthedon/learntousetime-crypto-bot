@@ -15,6 +15,7 @@ def validate_short_policy_params(params: dict) -> dict:
     min_price_vs_ema50 = float(params.get("min_price_vs_ema50", float("-inf")))
     exit_on_bull_regime = bool(params.get("exit_on_bull_regime", False))
     exit_price_vs_ema50 = float(params.get("exit_price_vs_ema50", float("-inf")))
+    stop_loss_pct = float(params.get("stop_loss_pct", -1.0))
 
     if not (0.0 <= short_thr <= 1.0):
         raise ValueError("short_thr must be within [0, 1].")
@@ -34,6 +35,10 @@ def validate_short_policy_params(params: dict) -> dict:
         raise ValueError("min_price_vs_ema50 must not be NaN.")
     if exit_price_vs_ema50 != exit_price_vs_ema50:
         raise ValueError("exit_price_vs_ema50 must not be NaN.")
+    if stop_loss_pct != stop_loss_pct:
+        raise ValueError("stop_loss_pct must not be NaN.")
+    if stop_loss_pct != -1.0 and stop_loss_pct <= 0.0:
+        raise ValueError("stop_loss_pct must be -1 or > 0.")
 
     return {
         "short_thr": short_thr,
@@ -48,6 +53,7 @@ def validate_short_policy_params(params: dict) -> dict:
         "min_price_vs_ema50": min_price_vs_ema50,
         "exit_on_bull_regime": exit_on_bull_regime,
         "exit_price_vs_ema50": exit_price_vs_ema50,
+        "stop_loss_pct": stop_loss_pct,
     }
 
 
@@ -56,6 +62,7 @@ def decide_short_signal_action(
     params: dict,
     regime: Optional[str] = None,
     price_vs_ema50: Optional[float] = None,
+    unrealized_return_pct: Optional[float] = None,
     in_short_position: bool = False,
     held_bars: int = 0,
 ) -> str:
@@ -71,6 +78,12 @@ def decide_short_signal_action(
             if held_bars < cfg["min_hold_bars"]:
                 return ACTION_HOLD
             return ACTION_EXIT_SHORT
+        if cfg["stop_loss_pct"] != -1.0:
+            if unrealized_return_pct is not None and unrealized_return_pct == unrealized_return_pct:
+                if float(unrealized_return_pct) <= -cfg["stop_loss_pct"]:
+                    if held_bars < cfg["min_hold_bars"]:
+                        return ACTION_HOLD
+                    return ACTION_EXIT_SHORT
         if cfg["exit_on_bull_regime"] and regime_norm == "bull":
             if held_bars < cfg["min_hold_bars"]:
                 return ACTION_HOLD
