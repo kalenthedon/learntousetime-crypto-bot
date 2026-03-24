@@ -407,6 +407,7 @@ def log_execution_policy_diags(
         "use_prev_bar_signal",
         "block_bull_regime",
         "sideways_only",
+        "require_above_ema50",
         "return_pct",
         "max_drawdown_pct",
         "sharpe",
@@ -816,6 +817,7 @@ def summarize_bt_stats(name: str, strategy_name: str, stats, params=None) -> dic
         "use_prev_bar_signal": bool(params.get("use_prev_bar_signal", True)),
         "block_bull_regime": bool(params.get("block_bull_regime", False)),
         "sideways_only": bool(params.get("sideways_only", False)),
+        "require_above_ema50": bool(params.get("require_above_ema50", False)),
     }
 
 def print_strategy_ablation_summary(rows: list) -> None:
@@ -893,6 +895,11 @@ def build_execution_policy_runs() -> list:
         "use_prev_bar_signal": True,
         "block_bull_regime": False,
         "sideways_only": True,
+        "require_above_ema50": False,
+    }
+    sideways_above_ema50_base = {
+        **sideways_only_base,
+        "require_above_ema50": True,
     }
 
     policy_specs = [
@@ -931,6 +938,12 @@ def build_execution_policy_runs() -> list:
         {"name": "policy_sideways_only_hold_10_band_0.50_0.70", "base": {**sideways_only_base, "short_thr": 0.50}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_10_band_0.51_0.70", "base": {**sideways_only_base, "short_thr": 0.51}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_only_hold_10_band_0.52_0.70", "base": {**sideways_only_base, "short_thr": 0.52}, "min_hold_bars": 10, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_above_ema50_hold_6_band_0.49_0.70", "base": {**sideways_above_ema50_base, "short_thr": 0.49}, "min_hold_bars": 6, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_above_ema50_hold_6_band_0.50_0.70", "base": {**sideways_above_ema50_base, "short_thr": 0.50}, "min_hold_bars": 6, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_above_ema50_hold_8_band_0.49_0.70", "base": {**sideways_above_ema50_base, "short_thr": 0.49}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_above_ema50_hold_8_band_0.50_0.70", "base": {**sideways_above_ema50_base, "short_thr": 0.50}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_above_ema50_hold_9_band_0.49_0.70", "base": {**sideways_above_ema50_base, "short_thr": 0.49}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_above_ema50_hold_9_band_0.50_0.70", "base": {**sideways_above_ema50_base, "short_thr": 0.50}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
     ]
 
     return [

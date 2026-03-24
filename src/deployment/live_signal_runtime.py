@@ -5,6 +5,7 @@ from src.deployment.short_signal_policy import decide_short_signal_action
 def decide_action_from_manifest(
     probability: float,
     regime: str = None,
+    price_vs_ema50: float = None,
     in_short_position: bool = False,
     held_bars: int = 0,
     manifest: dict = None,
@@ -23,6 +24,7 @@ def decide_action_from_manifest(
         probability=probability,
         params=manifest["runtime_params"],
         regime=regime,
+        price_vs_ema50=price_vs_ema50,
         in_short_position=in_short_position,
         held_bars=held_bars,
     )

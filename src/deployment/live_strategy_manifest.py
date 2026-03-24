@@ -126,6 +126,7 @@ def build_live_strategy_manifest(live_policy: dict) -> dict:
             "use_prev_bar_signal": bool(_require(params, "use_prev_bar_signal")),
             "block_bull_regime": bool(_require(params, "block_bull_regime")),
             "sideways_only": bool(_require(params, "sideways_only")),
+            "require_above_ema50": bool(params.get("require_above_ema50", False)),
         },
         "validation_metrics": {
             "trades": int(_require(metrics, "trades")),

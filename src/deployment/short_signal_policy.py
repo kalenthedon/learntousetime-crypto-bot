@@ -31,6 +31,7 @@ def validate_short_policy_params(params: dict) -> dict:
         "use_prev_bar_signal": bool(params.get("use_prev_bar_signal", True)),
         "block_bull_regime": bool(params.get("block_bull_regime", False)),
         "sideways_only": bool(params.get("sideways_only", False)),
+        "require_above_ema50": bool(params.get("require_above_ema50", False)),
     }
 
 
@@ -38,6 +39,7 @@ def decide_short_signal_action(
     probability: float,
     params: dict,
     regime: Optional[str] = None,
+    price_vs_ema50: Optional[float] = None,
     in_short_position: bool = False,
     held_bars: int = 0,
 ) -> str:
@@ -63,6 +65,12 @@ def decide_short_signal_action(
 
     if cfg["block_bull_regime"] and regime_norm == "bull":
         return ACTION_HOLD
+
+    if cfg["require_above_ema50"]:
+        if price_vs_ema50 is None or price_vs_ema50 != price_vs_ema50:
+            return ACTION_HOLD
+        if float(price_vs_ema50) <= 0.0:
+            return ACTION_HOLD
 
     if cfg["short_thr"] < probability < cfg["short_entry_max_prob"]:
         return ACTION_ENTER_SHORT

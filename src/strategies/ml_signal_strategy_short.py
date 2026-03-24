@@ -27,11 +27,13 @@ class MLSignalStrategyShort(Strategy):
 
     block_bull_regime = False
     sideways_only = False
+    require_above_ema50 = False
 
     def init(self):
         df = self.data.df
         self.prob_col = "proba_cal" if "proba_cal" in df.columns else "proba_raw"
         self.has_market_regime = "market_regime" in df.columns
+        self.has_price_vs_ema50 = "price_vs_ema50" in df.columns
         self.entry_bar = None
         validated = validate_short_policy_params(
             {
@@ -42,6 +44,7 @@ class MLSignalStrategyShort(Strategy):
                 "use_prev_bar_signal": self.use_prev_bar_signal,
                 "block_bull_regime": self.block_bull_regime,
                 "sideways_only": self.sideways_only,
+                "require_above_ema50": self.require_above_ema50,
             }
         )
         self.short_thr = validated["short_thr"]
@@ -51,6 +54,7 @@ class MLSignalStrategyShort(Strategy):
         self.use_prev_bar_signal = validated["use_prev_bar_signal"]
         self.block_bull_regime = validated["block_bull_regime"]
         self.sideways_only = validated["sideways_only"]
+        self.require_above_ema50 = validated["require_above_ema50"]
 
     def next(self):
         df = self.data.df
@@ -66,6 +70,9 @@ class MLSignalStrategyShort(Strategy):
         regime = None
         if self.has_market_regime:
             regime = str(df["market_regime"].iloc[idx]).lower()
+        price_vs_ema50 = None
+        if self.has_price_vs_ema50:
+            price_vs_ema50 = float(df["price_vs_ema50"].iloc[idx])
 
         if not self.position and self.entry_bar is not None:
             self.entry_bar = None
@@ -75,6 +82,7 @@ class MLSignalStrategyShort(Strategy):
         action = decide_short_signal_action(
             probability=p,
             regime=regime,
+            price_vs_ema50=price_vs_ema50,
             in_short_position=bool(self.position and self.position.is_short),
             held_bars=held_bars,
             params={
@@ -85,6 +93,7 @@ class MLSignalStrategyShort(Strategy):
                 "use_prev_bar_signal": self.use_prev_bar_signal,
                 "block_bull_regime": self.block_bull_regime,
                 "sideways_only": self.sideways_only,
+                "require_above_ema50": self.require_above_ema50,
             },
         )
 

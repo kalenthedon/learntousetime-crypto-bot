@@ -42,6 +42,7 @@ def append_signal_log(row: dict, path: str = SIGNAL_LOG_PATH) -> None:
         "deployment_status",
         "proba",
         "proba_raw",
+        "price_vs_ema50",
         "regime",
         "in_short_before",
         "held_bars_before",

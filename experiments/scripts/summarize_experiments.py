@@ -247,6 +247,7 @@ def load_policy_log() -> pd.DataFrame:
         "use_prev_bar_signal",
         "block_bull_regime",
         "sideways_only",
+        "require_above_ema50",
         "is_current_policy_baseline",
         "passes_promotion_gate",
         "is_recommended_candidate",
@@ -846,7 +847,10 @@ def make_live_manifest_table(live_manifest):
             table.add_row("Cost Resilience", "not tested for current candidate")
     table.add_row("Entry Min / Max", f"{fmt_num(safe_float(runtime.get('short_thr')), 3)} / {fmt_num(safe_float(runtime.get('short_entry_max_prob')), 3)}")
     table.add_row("Exit / Hold", f"{fmt_num(safe_float(runtime.get('exit_thr')), 3)} / {runtime.get('min_hold_bars', 'nan')}")
-    table.add_row("Prev Bar / Block Bull", f"{runtime.get('use_prev_bar_signal')} / {runtime.get('block_bull_regime')}")
+    table.add_row(
+        "Prev / Block / EMA",
+        f"{runtime.get('use_prev_bar_signal')} / {runtime.get('block_bull_regime')} / {runtime.get('require_above_ema50', False)}",
+    )
     table.add_row("Trades / Year", fmt_num(safe_float(validation.get("trades_per_year")), 1))
     table.add_row("Profit Factor", style_pf(validation.get("profit_factor"))[0])
     table.add_row("Max Drawdown", style_dd(validation.get("max_drawdown_pct"))[0])
@@ -1218,7 +1222,10 @@ def export_html_dashboard(exp: pd.DataFrame, policy=None, live_policy=None, live
             ("Trade Enabled", str(live_manifest.get("trade_enabled", False))),
             ("Entry Min / Max", f"{fmt_float(live_manifest_runtime.get('short_thr'), 3)} / {fmt_float(live_manifest_runtime.get('short_entry_max_prob'), 3)}"),
             ("Exit / Hold", f"{fmt_float(live_manifest_runtime.get('exit_thr'), 3)} / {live_manifest_runtime.get('min_hold_bars', '')}"),
-            ("Prev Bar / Block Bull", f"{live_manifest_runtime.get('use_prev_bar_signal')} / {live_manifest_runtime.get('block_bull_regime')}"),
+            (
+                "Prev / Block / EMA",
+                f"{live_manifest_runtime.get('use_prev_bar_signal')} / {live_manifest_runtime.get('block_bull_regime')} / {live_manifest_runtime.get('require_above_ema50', False)}",
+            ),
             ("Trades / Year", fmt_float(live_manifest_validation.get("trades_per_year"), 1)),
             ("Profit Factor", fmt_float(live_manifest_validation.get("profit_factor"), 3)),
             ("Max Drawdown", fmt_pct_html(live_manifest_validation.get("max_drawdown_pct"), 2)),

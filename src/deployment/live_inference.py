@@ -50,6 +50,7 @@ def predict_live_probability_from_bars(
         "proba_raw": proba_raw,
         "proba": proba,
         "market_regime": str(feat_df.iloc[-1].get("market_regime", "")),
+        "price_vs_ema50": float(feat_df.iloc[-1].get("price_vs_ema50", float("nan"))),
         "uses_calibrator": uses_calibrator,
         "feature_count": len(feature_cols),
         "fold_id": bundle.get("fold_id"),
