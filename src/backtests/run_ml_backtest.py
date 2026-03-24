@@ -953,11 +953,11 @@ def build_execution_policy_runs() -> list:
         {"name": "policy_sideways_pvfloor_0p0025_hold_8_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0025}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_pvfloor_0p0025_hold_9_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0025}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_pvfloor_0p0052_hold_8_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0052}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
-        {"name": "policy_sideways_pvfloor_0p0052_hold_9_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_hold_bars": 9, "min_price_vs_ema50": 0.0052}, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_pvfloor_0p0052_hold_9_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0052}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_pvfloor_0p0067_hold_8_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0067}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
-        {"name": "policy_sideways_pvfloor_0p0067_hold_9_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_hold_bars": 9, "min_price_vs_ema50": 0.0067}, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_pvfloor_0p0067_hold_9_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0067}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
         {"name": "policy_sideways_pvfloor_0p0084_hold_8_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0084}, "min_hold_bars": 8, "short_entry_max_prob": 0.70},
-        {"name": "policy_sideways_pvfloor_0p0084_hold_9_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_hold_bars": 9, "min_price_vs_ema50": 0.0084}, "short_entry_max_prob": 0.70},
+        {"name": "policy_sideways_pvfloor_0p0084_hold_9_band_0.49_0.70", "base": {**sideways_pv_floor_base, "short_thr": 0.49, "min_price_vs_ema50": 0.0084}, "min_hold_bars": 9, "short_entry_max_prob": 0.70},
     ]
 
     return [
