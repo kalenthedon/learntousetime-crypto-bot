@@ -1,0 +1,228 @@
+{
+  "pages": [
+    {
+      "title": "Module 1 - Algo Trading Foundations",
+      "sections": [
+        {
+          "heading": "Use These Pages Next",
+          "bullets": [
+            "Next lesson: Module 2 - Choose A Market And Hypothesis",
+            "Support page: Student Project Template",
+            "Reference page when needed: Reference Index"
+          ]
+        },
+        {
+          "heading": "Quick Review",
+          "numbered": [
+            "What is the difference between a strategy and a bot?",
+            "Why can a model with decent predictions still fail as a tradable system?",
+            "Why do research, execution, and operations need to stay separate?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 2 - Choose A Market And Hypothesis",
+      "sections": [
+        {
+          "heading": "Use These Pages Next",
+          "bullets": [
+            "Next lesson: Module 3 - Data Collection And Cleaning",
+            "Support page: Student Project Template",
+            "Reference page when needed: Reference Index"
+          ]
+        },
+        {
+          "heading": "Quick Review",
+          "numbered": [
+            "What makes a market worth testing?",
+            "What makes a hypothesis falsifiable?",
+            "Why should the execution venue matter before a backtest is run?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 3 - Data Collection And Cleaning",
+      "sections": [
+        {
+          "heading": "Use These Pages Next",
+          "bullets": [
+            "Next lesson: Module 4 - Labels Features And Models",
+            "Support page: Student Project Template",
+            "Reference page when needed: Setup & Environment"
+          ]
+        },
+        {
+          "heading": "Quick Review",
+          "numbered": [
+            "Why can two venues produce meaningfully different runtime behavior?",
+            "Why is using only closed bars important for a bar-based strategy?",
+            "What data problems can quietly invalidate a research result?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 4 - Labels Features And Models",
+      "sections": [
+        {
+          "heading": "Use These Pages Next",
+          "bullets": [
+            "Next lesson: Module 5 - Backtesting And Evaluation",
+            "Reference pages: Backtesting & Strategy, Purged Walk-Forward & Calibration",
+            "Support page: Glossary"
+          ]
+        },
+        {
+          "heading": "Quick Review",
+          "numbered": [
+            "Why does the label shape the strategy, not just the model?",
+            "What is future leakage in plain English?",
+            "Why is a simpler model often the right baseline?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 5 - Backtesting And Evaluation",
+      "sections": [
+        {
+          "heading": "Use These Pages Next",
+          "bullets": [
+            "Next lesson: Module 6 - Robustness And Promotion Gates",
+            "Reference pages: Backtesting & Strategy, Performance Evaluation Framework",
+            "Support page: Capstone Build Checklist"
+          ]
+        },
+        {
+          "heading": "Quick Review",
+          "numbered": [
+            "Why is execution policy part of the strategy?",
+            "Why is top-line return not enough to choose a candidate?",
+            "How do costs change the meaning of a good backtest?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 6 - Robustness And Promotion Gates",
+      "sections": [
+        {
+          "heading": "Use These Pages Next",
+          "bullets": [
+            "Next lesson: Module 7 - Paper Trading",
+            "Reference pages: Purged Walk-Forward & Calibration, Performance Evaluation Framework",
+            "Support page: Capstone Build Checklist"
+          ]
+        },
+        {
+          "heading": "Quick Review",
+          "numbered": [
+            "Why can a profitable strategy still be unfit for live promotion?",
+            "What does temporal stability protect you from?",
+            "Why should recent-window weakness matter?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 7 - Paper Trading",
+      "sections": [
+        {
+          "heading": "Use These Pages Next",
+          "bullets": [
+            "Next lesson: Module 8 - VPS Deployment",
+            "Support pages: Student Dashboard, Capstone Build Checklist",
+            "Operational page: Playbooks"
+          ]
+        },
+        {
+          "heading": "Quick Review",
+          "numbered": [
+            "What is the difference between local paper trading and exchange testnet execution?",
+            "Why is paper trading an operational validation step, not just a simulation step?",
+            "Why does scheduling matter for an hourly strategy?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 8 - VPS Deployment",
+      "sections": [
+        {
+          "heading": "Use These Pages Next",
+          "bullets": [
+            "Next lesson: Module 9 - Live Execution And Risk Controls",
+            "Reference page: Setup & Environment",
+            "Operational pages: Playbooks, Instructor Delivery Guide"
+          ]
+        },
+        {
+          "heading": "Quick Review",
+          "numbered": [
+            "Why is a VPS a risk-control tool, not just a convenience?",
+            "What makes a deployed bot operationally healthy?",
+            "Why should a manual test happen before enabling automation?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 9 - Live Execution And Risk Controls",
+      "sections": [
+        {
+          "heading": "Use These Pages Next",
+          "bullets": [
+            "Next lesson: Module 10 - Monitoring Iteration And Scaling",
+            "Reference page: Live Trading Plan (Binance Futures)",
+            "Support page: Capstone Build Checklist"
+          ]
+        },
+        {
+          "heading": "Quick Review",
+          "numbered": [
+            "Why should live rollout happen in stages?",
+            "What is the role of a kill switch?",
+            "What should be true before a bot touches real money?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 10 - Monitoring Iteration And Scaling",
+      "sections": [
+        {
+          "heading": "Use These Pages Next",
+          "bullets": [
+            "Support pages: Student Project Template, Capstone Build Checklist, Instructor Delivery Guide",
+            "Reference pages: Next Steps & Roadmap, Algo Trader Dev Log",
+            "Operational page: Playbooks"
+          ]
+        },
+        {
+          "heading": "Quick Review",
+          "numbered": [
+            "Why should approved and research strategies stay separated?",
+            "Why can multiple specialized bots be better than one generic one?",
+            "What should you monitor before changing a deployed strategy?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Labs",
+      "sections": [
+        {
+          "heading": "How Labs Map To Modules",
+          "bullets": [
+            "Lab 1 pairs best with Module 1 and Module 2",
+            "Lab 2 pairs best with Module 3 and Module 4",
+            "Lab 3 pairs best with Module 5 and Module 6",
+            "Lab 4 pairs best with Module 7 through Module 10"
+          ]
+        }
+      ]
+    }
+  ]
+}

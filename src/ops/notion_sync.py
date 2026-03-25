@@ -21,6 +21,7 @@ DEFAULT_NOTION_API_VERSION = "2026-03-11"
 DEFAULT_STRUCTURE_PATH = Path("ops/notion/course_structure.json")
 DEFAULT_COURSE_MAP_PATH = Path("ops/notion/course_map.json")
 DEFAULT_LESSON_PAGES_PATH = Path("ops/notion/lesson_pages_foundations.json")
+DEFAULT_LESSON_FINISHERS_PATH = Path("ops/notion/lesson_page_finishers.json")
 
 
 def load_local_env_file(path: Path = NOTION_ENV_PATH) -> None:
@@ -171,6 +172,19 @@ def child_page_title_from_block(block: dict) -> str:
     return str((block.get("child_page") or {}).get("title", "")).strip()
 
 
+def plain_text_from_block(block: dict) -> str:
+    block_type = block.get("type")
+    if not block_type:
+        return ""
+    payload = block.get(block_type) or {}
+    rich = payload.get("rich_text") or []
+    if rich:
+        return "".join(part.get("plain_text", "") for part in rich).strip()
+    if block_type == "child_page":
+        return str((block.get("child_page") or {}).get("title", "")).strip()
+    return ""
+
+
 def existing_child_pages(client: NotionClient, parent_page_id: str) -> dict[str, str]:
     pages: dict[str, str] = {}
     for block in client.list_block_children(parent_page_id):
@@ -220,6 +234,13 @@ def build_section_blocks(section: dict) -> list[dict]:
 
 
 def build_lesson_page_children(page_spec: dict) -> list[dict]:
+    blocks: list[dict] = []
+    for section in page_spec.get("sections", []):
+        blocks.extend(build_section_blocks(section))
+    return blocks
+
+
+def build_finishers_children(page_spec: dict) -> list[dict]:
     blocks: list[dict] = []
     for section in page_spec.get("sections", []):
         blocks.extend(build_section_blocks(section))
@@ -376,6 +397,65 @@ def hydrate_lesson_pages(lesson_pages_path: Path, dry_run: bool = False) -> dict
     }
 
 
+def append_finishers(lesson_finishers_path: Path, dry_run: bool = False) -> dict:
+    config = notion_config()
+    client = NotionClient(token=config["token"], api_version=config["api_version"])
+    parent = client.retrieve_page(config["parent_page_id"])
+    existing = existing_child_pages(client, config["parent_page_id"])
+    payload = load_structure(lesson_finishers_path)
+    updated: list[dict] = []
+    missing: list[str] = []
+    for page_spec in payload.get("pages", []):
+        title = str(page_spec["title"]).strip()
+        page_id = existing.get(title)
+        if not page_id:
+            missing.append(title)
+            continue
+        current_blocks = client.list_block_children(page_id)
+        existing_headings = {
+            plain_text_from_block(block)
+            for block in current_blocks
+            if block.get("type") in {"heading_1", "heading_2", "heading_3", "heading_4"}
+        }
+        sections_to_add = [
+            section for section in page_spec.get("sections", []) if str(section.get("heading", "")).strip() not in existing_headings
+        ]
+        new_children = []
+        for section in sections_to_add:
+            new_children.extend(build_section_blocks(section))
+        if dry_run:
+            updated.append(
+                {
+                    "title": title,
+                    "page_id": page_id,
+                    "sections_to_add": [section.get("heading") for section in sections_to_add],
+                    "block_count": len(new_children),
+                    "dry_run": True,
+                }
+            )
+            continue
+        if new_children:
+            for idx in range(0, len(new_children), 100):
+                chunk = new_children[idx : idx + 100]
+                client.append_block_children(page_id, chunk)
+        updated.append(
+            {
+                "title": title,
+                "page_id": page_id,
+                "sections_added": [section.get("heading") for section in sections_to_add],
+                "appended_count": len(new_children),
+            }
+        )
+    return {
+        "ok": True,
+        "dry_run": dry_run,
+        "parent_page_id": config["parent_page_id"],
+        "parent_page_title": page_title_from_page(parent),
+        "updated_pages": updated,
+        "missing_pages": missing,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Connect and bootstrap Notion pages for Learn To Use Time.")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -396,6 +476,12 @@ def main() -> None:
     lesson_pages_parser.add_argument("--dry-run", action="store_true")
     lesson_pages_parser.add_argument("--lesson-pages-path", default=str(DEFAULT_LESSON_PAGES_PATH))
 
+    lesson_finishers_parser = subparsers.add_parser(
+        "lesson-finishers", help="Append consistent next-step and review sections to selected pages."
+    )
+    lesson_finishers_parser.add_argument("--dry-run", action="store_true")
+    lesson_finishers_parser.add_argument("--lesson-finishers-path", default=str(DEFAULT_LESSON_FINISHERS_PATH))
+
     args = parser.parse_args()
 
     if args.command == "check":
@@ -406,6 +492,8 @@ def main() -> None:
         result = create_course_map(Path(args.course_map_path), dry_run=bool(args.dry_run))
     elif args.command == "lesson-pages":
         result = hydrate_lesson_pages(Path(args.lesson_pages_path), dry_run=bool(args.dry_run))
+    elif args.command == "lesson-finishers":
+        result = append_finishers(Path(args.lesson_finishers_path), dry_run=bool(args.dry_run))
     else:
         raise RuntimeError(f"Unsupported command: {args.command}")
     print(json.dumps(result, indent=2, sort_keys=True, default=str))

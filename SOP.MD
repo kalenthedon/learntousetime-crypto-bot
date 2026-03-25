@@ -146,6 +146,10 @@ Open a new VS Code terminal, then use:
   - preview rewriting selected lesson pages with saved student-ready content
 - `ktd-notion-lessons`
   - replace selected lesson scaffolds with richer student-ready lesson content
+- `ktd-notion-finishers-dry`
+  - preview appending standardized review and next-step sections to lesson pages
+- `ktd-notion-finishers`
+  - append standardized review and next-step sections to lesson pages without replacing the main lesson body
 
 ## Restarting VS Code
 
@@ -208,6 +212,7 @@ Files:
 - core deep-dive pages: [lesson_pages_core_deepdive.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_core_deepdive.json)
 - ops polish pages: [lesson_pages_ops_polish.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_ops_polish.json)
 - navigation pages: [lesson_pages_navigation.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_navigation.json)
+- lesson finishers: [lesson_page_finishers.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_page_finishers.json)
 - sync script: [notion_sync.py](/Users/kalenthedon/KalenTheDon/src/ops/notion_sync.py)
 
 Setup flow:
