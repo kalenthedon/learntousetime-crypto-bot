@@ -1,4 +1,4 @@
-export KTD_REPO="/Users/kalenthedon/KalenTheDon"
+export KTD_REPO="/Users/kalenthedon/Projects/LearnToUseTime-CryptoBot"
 export KTD_PY="$KTD_REPO/.venv/bin/python"
 export KTD_DO_HOST="root@167.71.215.65"
 export KTD_DO_KEY="$HOME/.ssh/ktd_do_ed25519"
@@ -9,7 +9,7 @@ alias ktd-status='cd "$KTD_REPO" && git status --short && git log --oneline -1'
 alias ktd-dashboard='cd "$KTD_REPO" && "$KTD_PY" experiments/scripts/summarize_experiments.py'
 alias ktd-backtest='cd "$KTD_REPO" && "$KTD_PY" -m src.backtests.run_ml_backtest'
 alias ktd-portability='cd "$KTD_REPO" && "$KTD_PY" experiments/scripts/run_cross_market_portability.py --policy-source HEAD'
-alias ktd-options-repo='cd "/Users/kalenthedon/Projects/LearnToUseTime-Options"'
+alias ktd-options-repo='cd "/Users/kalenthedon/Projects/LearnToUseTime-SPY-OptionsBot"'
 alias ktd-signal='cd "$KTD_REPO" && "$KTD_PY" src/deployment/signal_runner.py'
 alias ktd-paper-once='cd "$KTD_REPO" && "$KTD_PY" src/deployment/paper_trade_runner.py'
 alias ktd-paper-daemon='cd "$KTD_REPO" && "$KTD_PY" src/deployment/paper_trade_daemon.py --run-immediately'

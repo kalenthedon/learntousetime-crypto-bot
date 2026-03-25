@@ -12,7 +12,11 @@ Build and operate crypto trading bots that are:
 Current operating rule:
 - ETH on Binance Futures is the only approved live candidate.
 - LTC on Binance Futures is the best separate-bot research candidate, but it is not approved yet.
-- stock options have been moved into a separate repo at `/Users/kalenthedon/Projects/LearnToUseTime-Options`
+- stock options have been moved into a separate repo at `/Users/kalenthedon/Projects/LearnToUseTime-SPY-OptionsBot`
+
+Repo locations:
+- crypto bot repo: `/Users/kalenthedon/Projects/LearnToUseTime-CryptoBot`
+- SPY options repo: `/Users/kalenthedon/Projects/LearnToUseTime-SPY-OptionsBot`
 
 Execution venue note:
 - the approved ETH strategy is still validated on Binance Futures data
