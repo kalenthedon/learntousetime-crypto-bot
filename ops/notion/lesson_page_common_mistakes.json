@@ -1,0 +1,134 @@
+{
+  "pages": [
+    {
+      "title": "Module 1 - Algo Trading Foundations",
+      "sections": [
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Confusing the model with the full strategy",
+            "Thinking a bot is valid because it can place orders",
+            "Skipping operations because the research looks interesting"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 2 - Choose A Market And Hypothesis",
+      "sections": [
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Choosing a market because it is exciting instead of testable",
+            "Writing a hypothesis that is too vague to fail",
+            "Ignoring the eventual execution venue until too late"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 3 - Data Collection And Cleaning",
+      "sections": [
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Using mismatched venue data without acknowledging the drift risk",
+            "Treating incomplete bars as closed bars",
+            "Assuming API history limits do not matter for confidence"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 4 - Labels Features And Models",
+      "sections": [
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Changing the label casually and pretending the strategy stayed the same",
+            "Adding feature complexity before validating the basic setup",
+            "Letting future leakage hide inside rolling or split logic"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 5 - Backtesting And Evaluation",
+      "sections": [
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Ranking by return alone",
+            "Ignoring cost sensitivity",
+            "Treating very low trade count as proof of quality instead of a confidence problem"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 6 - Robustness And Promotion Gates",
+      "sections": [
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Approving a strategy just because the total return is positive",
+            "Ignoring weak recent performance because the full sample is strong",
+            "Trying to design the gate so a favorite strategy can pass"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 7 - Paper Trading",
+      "sections": [
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Treating paper trading as a ceremonial step",
+            "Ignoring operational drift because the backtest looked good",
+            "Running a bar-based strategy on the wrong cadence"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 8 - VPS Deployment",
+      "sections": [
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Calling it deployed because it ran once",
+            "Leaving secrets in tracked files",
+            "Skipping restart, log, and recovery checks"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 9 - Live Execution And Risk Controls",
+      "sections": [
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Moving too quickly from paper to real money",
+            "Underestimating execution and venue risk",
+            "Assuming a profitable system does not need kill switches"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 10 - Monitoring Iteration And Scaling",
+      "sections": [
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Changing a live or approved strategy too casually",
+            "Mixing research and approved paths together",
+            "Forcing one template across multiple assets when separate bots are cleaner"
+          ]
+        }
+      ]
+    }
+  ]
+}

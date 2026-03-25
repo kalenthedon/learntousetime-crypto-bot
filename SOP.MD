@@ -214,6 +214,9 @@ Files:
 - navigation pages: [lesson_pages_navigation.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_navigation.json)
 - lesson finishers: [lesson_page_finishers.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_page_finishers.json)
 - launch track pages: [lesson_pages_launch_track.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_launch_track.json)
+- labs deep-dive pages: [lesson_pages_labs_deepdive.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_labs_deepdive.json)
+- common mistakes pages: [lesson_page_common_mistakes.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_page_common_mistakes.json)
+- visual summary pages: [lesson_pages_visual_summaries.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_visual_summaries.json)
 - sync script: [notion_sync.py](/Users/kalenthedon/KalenTheDon/src/ops/notion_sync.py)
 
 Setup flow:

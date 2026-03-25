@@ -94,6 +94,28 @@
         "Weeks 5-6 robustness and paper trading",
         "Weeks 7-8 deployment and capstone review"
       ]
+    },
+    {
+      "title": "Metrics Cheat Sheet",
+      "emoji": "📊",
+      "summary": "A quick-reference page for the most important strategy metrics and how students should interpret them together.",
+      "sections": [
+        "Return and profit factor",
+        "Drawdown and trade count",
+        "Recent-window and temporal stability",
+        "What a balanced profile looks like"
+      ]
+    },
+    {
+      "title": "Validation Summary Table",
+      "emoji": "🧾",
+      "summary": "A compact summary of the key validation layers students should apply before they trust a strategy.",
+      "sections": [
+        "Data quality",
+        "Model validation",
+        "Backtest quality",
+        "Robustness and paper-trading checks"
+      ]
     }
   ]
 }

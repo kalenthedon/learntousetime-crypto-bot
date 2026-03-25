@@ -1,0 +1,82 @@
+{
+  "pages": [
+    {
+      "title": "Metrics Cheat Sheet",
+      "sections": [
+        {
+          "heading": "How To Use This Page",
+          "paragraphs": [
+            "This page is a quick-reference interpretation guide. Students should use it when reading backtest results so they evaluate the full profile instead of chasing one number."
+          ]
+        },
+        {
+          "heading": "Return",
+          "paragraphs": [
+            "Return tells you what the strategy made or lost over the test span. It matters, but by itself it does not tell you whether the result was stable, repeatable, or survivable."
+          ]
+        },
+        {
+          "heading": "Profit Factor",
+          "paragraphs": [
+            "Profit factor compares gross profits to gross losses. It helps reveal whether the win/loss structure makes economic sense after aggregation."
+          ]
+        },
+        {
+          "heading": "Max Drawdown",
+          "paragraphs": [
+            "Drawdown tells you how painful the path was before recovery. A strategy with attractive return but intolerable drawdown is often not operationally viable."
+          ]
+        },
+        {
+          "heading": "Trade Count",
+          "paragraphs": [
+            "Trade count is evidence. Low trade count can still be interesting, but it should lower your confidence, not increase it automatically."
+          ]
+        },
+        {
+          "heading": "Recent-Window Checks",
+          "paragraphs": [
+            "Recent windows test whether the edge still matters now. A strategy that is historically strong but recently weak may still be informative, but it is not automatically ready for promotion."
+          ]
+        },
+        {
+          "heading": "Temporal Stability",
+          "paragraphs": [
+            "Temporal stability asks whether the result is spread across time or concentrated in one lucky stretch."
+          ]
+        },
+        {
+          "heading": "What A Balanced Profile Looks Like",
+          "bullets": [
+            "Return is positive enough to matter",
+            "Profit factor is meaningfully above 1",
+            "Drawdown is painful but survivable",
+            "Trade count is sufficient for the tested span",
+            "Recent and segmented behavior are not obviously broken"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Validation Summary Table",
+      "sections": [
+        {
+          "heading": "Validation Layers",
+          "bullets": [
+            "Data quality: correct venue, timeframe, lookback, and closed-bar handling",
+            "Model validation: time-ordered splits, purging where needed, calibration where useful",
+            "Backtest quality: realistic execution policy, fees, slippage, and viability metrics",
+            "Robustness: segment checks, recent-window checks, and cost stress",
+            "Operational validation: paper or testnet behavior, logs, state, and scheduling"
+          ]
+        },
+        {
+          "heading": "Plain-English Rule",
+          "paragraphs": [
+            "A strategy should earn trust layer by layer. If it fails one important validation layer, the correct move is to stop and investigate, not rush toward deployment."
+          ]
+        }
+      ]
+    }
+  ]
+}

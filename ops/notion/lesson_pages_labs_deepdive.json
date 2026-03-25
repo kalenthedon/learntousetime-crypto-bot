@@ -1,0 +1,85 @@
+{
+  "pages": [
+    {
+      "title": "Labs",
+      "sections": [
+        {
+          "heading": "How To Use The Labs",
+          "paragraphs": [
+            "Labs are where students prove they can apply the course instead of just describing it. Each lab should end with a clear artifact, not just a vague feeling of progress.",
+            "Students should do the labs in sequence because each one assumes the previous one was done honestly."
+          ]
+        },
+        {
+          "heading": "Lab 1 - Strategy Framing",
+          "bullets": [
+            "Choose one market and one timeframe",
+            "Write a falsifiable hypothesis in plain English",
+            "State the intended execution venue",
+            "Create a project page using Student Project Template"
+          ]
+        },
+        {
+          "heading": "Lab 1 Deliverable",
+          "paragraphs": [
+            "One project page containing the project header, hypothesis, market choice, timeframe, and initial reasons the idea might exist."
+          ]
+        },
+        {
+          "heading": "Lab 2 - Data And Modeling Plan",
+          "bullets": [
+            "Define the research data source and its limits",
+            "Document the label idea",
+            "List the first feature families to test",
+            "State the first validation plan"
+          ]
+        },
+        {
+          "heading": "Lab 2 Deliverable",
+          "paragraphs": [
+            "A project page section that clearly documents data source, timeframe, label geometry, feature families, and validation plan."
+          ]
+        },
+        {
+          "heading": "Lab 3 - Backtest And Robustness Review",
+          "bullets": [
+            "Run the first serious walk-forward backtest",
+            "Summarize key metrics together rather than one by one",
+            "Check temporal concentration and recent-window behavior",
+            "Decide whether the project is blocked, promising, or paper-ready"
+          ]
+        },
+        {
+          "heading": "Lab 3 Deliverable",
+          "paragraphs": [
+            "A written leaderboard review explaining which candidate is most viable and why, plus a robustness summary that includes what still worries you."
+          ]
+        },
+        {
+          "heading": "Lab 4 - Operational Validation",
+          "bullets": [
+            "Set up paper or testnet execution if justified",
+            "Confirm scheduling, state, and logging behavior",
+            "Compare operational behavior against the backtest expectation",
+            "Write the final recommendation"
+          ]
+        },
+        {
+          "heading": "Lab 4 Deliverable",
+          "paragraphs": [
+            "A final project-page conclusion stating whether the system should stay in research, move to paper, remain paper-only, or become a staged deployment candidate."
+          ]
+        },
+        {
+          "heading": "What Good Lab Work Looks Like",
+          "bullets": [
+            "Clear reasoning",
+            "Explicit tradeoffs",
+            "Evidence that weak ideas were rejected honestly",
+            "A final decision that is justified, not emotional"
+          ]
+        }
+      ]
+    }
+  ]
+}
