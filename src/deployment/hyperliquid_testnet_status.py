@@ -48,7 +48,10 @@ def build_status() -> dict:
         "exchange_position_size": state.get("exchange_position_size"),
         "exchange_unrealized_pnl_usd": state.get("exchange_unrealized_pnl_usd"),
         "exchange_account_value_usd": state.get("exchange_account_value_usd"),
+        "exchange_perp_account_value_usd": state.get("exchange_perp_account_value_usd"),
         "exchange_withdrawable_usd": state.get("exchange_withdrawable_usd"),
+        "exchange_spot_usdc_total": state.get("exchange_spot_usdc_total"),
+        "exchange_account_value_source": state.get("exchange_account_value_source"),
         "last_bar_timestamp": state.get("last_bar_timestamp"),
         "last_signal": state.get("last_signal"),
         "last_probability": state.get("last_probability"),
@@ -82,7 +85,10 @@ def render_report(status: dict) -> str:
         ),
         (
             f"Account: value=${status.get('exchange_account_value_usd')}"
+            f" | perp_value=${status.get('exchange_perp_account_value_usd')}"
+            f" | spot_usdc=${status.get('exchange_spot_usdc_total')}"
             f" | withdrawable=${status.get('exchange_withdrawable_usd')}"
+            f" | source={status.get('exchange_account_value_source') or 'n/a'}"
         ),
         f"Logs: signals={status.get('signal_log_rows')} | orders={status.get('order_log_rows')}",
         (

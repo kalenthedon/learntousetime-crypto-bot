@@ -86,11 +86,24 @@ def round_size_for_symbol(info: Info, symbol: str, size: float) -> float:
 def fetch_account_snapshot(info: Info, account_address: str) -> dict:
     user_state = info.user_state(account_address)
     margin = user_state.get("marginSummary") or {}
+    spot_snapshot = fetch_spot_snapshot(info, account_address)
+    perp_account_value = float(margin.get("accountValue", 0.0))
+    spot_usdc_total = float(spot_snapshot.get("usdc_total", 0.0))
+    account_value_source = "perp_margin_summary"
+    effective_account_value = perp_account_value
+    if effective_account_value <= 0.0 and spot_usdc_total > 0.0:
+        effective_account_value = spot_usdc_total
+        account_value_source = "spot_usdc_fallback"
     return {
-        "account_value_usd": float(margin.get("accountValue", 0.0)),
+        "account_value_usd": effective_account_value,
+        "perp_account_value_usd": perp_account_value,
         "total_margin_used_usd": float(margin.get("totalMarginUsed", 0.0)),
         "withdrawable_usd": float(user_state.get("withdrawable", 0.0)),
+        "spot_usdc_total": spot_usdc_total,
+        "spot_balances": spot_snapshot.get("balances", {}),
+        "account_value_source": account_value_source,
         "raw": user_state,
+        "spot_raw": spot_snapshot.get("raw"),
     }
 
 

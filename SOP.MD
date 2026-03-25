@@ -174,6 +174,10 @@ Hyperliquid testnet files:
 - signal log: [hyperliquid_testnet_signal_log.csv](/Users/kalenthedon/KalenTheDon/deployment/hyperliquid_testnet_signal_log.csv)
 - order log: [hyperliquid_testnet_order_log.csv](/Users/kalenthedon/KalenTheDon/deployment/hyperliquid_testnet_order_log.csv)
 
+Unified-account note:
+- when the Hyperliquid account is flat, perp margin can read as `0` even though unified spot USDC still exists
+- the Hyperliquid status command and web dashboard therefore show both perp account value and spot USDC, plus which source is currently driving the displayed account value
+
 ### What `ktd-paper-once` Does
 
 On each run it:

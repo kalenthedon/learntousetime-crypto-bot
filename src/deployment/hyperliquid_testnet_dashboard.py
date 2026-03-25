@@ -59,6 +59,9 @@ def render_dashboard(status: dict) -> str:
             "Account",
             [
                 ("Account Value USD", status.get("exchange_account_value_usd")),
+                ("Account Value Source", status.get("exchange_account_value_source")),
+                ("Perp Account Value USD", status.get("exchange_perp_account_value_usd")),
+                ("Spot USDC Total", status.get("exchange_spot_usdc_total")),
                 ("Withdrawable USD", status.get("exchange_withdrawable_usd")),
                 ("Signal Log Rows", status.get("signal_log_rows")),
                 ("Order Log Rows", status.get("order_log_rows")),

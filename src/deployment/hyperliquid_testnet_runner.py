@@ -78,7 +78,10 @@ def sync_exchange_state_into_runtime_state(
     state["exchange_unrealized_pnl_usd"] = float(position_snapshot.get("unrealized_pnl_usd", 0.0))
     state["exchange_margin_used_usd"] = float(position_snapshot.get("margin_used_usd", 0.0))
     state["exchange_account_value_usd"] = float(account_snapshot.get("account_value_usd", 0.0))
+    state["exchange_perp_account_value_usd"] = float(account_snapshot.get("perp_account_value_usd", 0.0))
     state["exchange_withdrawable_usd"] = float(account_snapshot.get("withdrawable_usd", 0.0))
+    state["exchange_spot_usdc_total"] = float(account_snapshot.get("spot_usdc_total", 0.0))
+    state["exchange_account_value_source"] = account_snapshot.get("account_value_source")
     save_runtime_state(state, path=state_path)
     return state
 
@@ -176,7 +179,10 @@ def run_hyperliquid_testnet_cycle(
         "exchange_position_size_after": float(position_after.get("size", 0.0)),
         "exchange_entry_price_after": position_after.get("entry_price"),
         "exchange_account_value_usd": float(account_after.get("account_value_usd", 0.0)),
+        "exchange_perp_account_value_usd": float(account_after.get("perp_account_value_usd", 0.0)),
         "exchange_withdrawable_usd": float(account_after.get("withdrawable_usd", 0.0)),
+        "exchange_spot_usdc_total": float(account_after.get("spot_usdc_total", 0.0)),
+        "exchange_account_value_source": account_after.get("account_value_source"),
         "order_response": order_response,
         "runtime_state_path": state_path,
         "runtime_state": synced_state,
