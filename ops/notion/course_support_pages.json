@@ -182,6 +182,39 @@
         "Internal-only pages",
         "What should be mirrored on the academy site"
       ]
+    },
+    {
+      "title": "Video Script Pack - Foundations",
+      "emoji": "📝",
+      "summary": "Ready-to-record short scripts for the first academy videos so production can start immediately.",
+      "sections": [
+        "Start Here script",
+        "Module 1 script",
+        "Module 2 script",
+        "Module 3 script"
+      ]
+    },
+    {
+      "title": "Academy Site Structure",
+      "emoji": "🧱",
+      "summary": "A suggested module and navigation structure for learntousetime.com so the academy site and the Notion workspace stay aligned.",
+      "sections": [
+        "Homepage structure",
+        "Course module structure",
+        "Lesson page pattern",
+        "How Notion links into the site"
+      ]
+    },
+    {
+      "title": "Student Access Plan",
+      "emoji": "🪪",
+      "summary": "A practical recommendation for what students should get access to on day one versus what should remain instructor-only.",
+      "sections": [
+        "Day-one student access",
+        "Advanced release pages",
+        "Instructor/internal pages",
+        "Simple implementation recommendation"
+      ]
     }
   ]
 }

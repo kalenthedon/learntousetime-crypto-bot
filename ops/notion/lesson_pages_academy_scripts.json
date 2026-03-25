@@ -1,0 +1,147 @@
+{
+  "pages": [
+    {
+      "title": "Video Script Pack - Foundations",
+      "sections": [
+        {
+          "heading": "Start Here Script",
+          "paragraphs": [
+            "Welcome to Learn To Use Time Academy. This program is designed to help you build algorithmic trading systems the right way, which means from idea to research to validation to paper trading and deployment, not just from chart to hype.",
+            "The academy site will guide you through the lesson flow, and the Notion workspace will act as your operating manual, project notebook, and build system. So as you go through each lesson here, use the matching Notion pages to take action, not just take notes.",
+            "Your first job is simple. Pick one market, pick one timeframe, and create one project page. Do not try to build five strategies at once. We are going to go deeper on one real project so you can learn the full process correctly."
+          ]
+        },
+        {
+          "heading": "Module 1 Script",
+          "paragraphs": [
+            "In this lesson, I want to make one thing clear from the start: a model is not a strategy, and a strategy is not a bot. A model is just one component. A strategy is the full decision system. A bot is the operating layer that carries the strategy into the real world.",
+            "Most people fail because they collapse those ideas together. They think a good signal means they have a tradable system. In reality, they still need execution rules, validation, operational reliability, and risk controls.",
+            "As you work through this lesson, keep asking yourself which layer you are actually improving: research, execution, or operations. That separation will make the rest of the course much easier."
+          ]
+        },
+        {
+          "heading": "Module 2 Script",
+          "paragraphs": [
+            "This lesson is about choosing a market and writing a real hypothesis. Not a vague opinion. Not a social-media narrative. A testable idea that can survive evidence.",
+            "The market you choose matters because data quality, history depth, costs, and execution venue all affect what is even possible. The hypothesis matters because it tells you what you are trying to prove or disprove before the backtest starts influencing your thinking.",
+            "By the end of this lesson, you should have a clean statement of what behavior you think exists, why it might exist, and what kind of result would make you reject it."
+          ]
+        },
+        {
+          "heading": "Module 3 Script",
+          "paragraphs": [
+            "A lot of strategies die because the data path was weak before the strategy even began. This lesson teaches you to treat data quality as part of the strategy, not just a setup chore.",
+            "You need to know where the data comes from, what the history limits are, whether the bars are actually closed, and whether your research venue and runtime venue match closely enough for the system you want to build.",
+            "If you get this part right, everything downstream becomes more trustworthy. If you get it wrong, the rest of the workflow becomes a very polished way to fool yourself."
+          ]
+        },
+        {
+          "heading": "Production Notes",
+          "bullets": [
+            "Keep each of these videos short, around three to six minutes",
+            "Use one concrete example in each video instead of trying to cover every edge case",
+            "End each video by pointing students to the matching Notion page and one specific action item"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Academy Site Structure",
+      "sections": [
+        {
+          "heading": "Recommended Homepage Structure",
+          "bullets": [
+            "Hero section explaining what students will build",
+            "Clear entry button into the academy curriculum",
+            "Simple explanation of how the academy site and Notion work together",
+            "Pathways such as beginner, builder, and deployment-ready"
+          ]
+        },
+        {
+          "heading": "Recommended Course Module Structure",
+          "numbered": [
+            "Foundations",
+            "Research",
+            "Validation",
+            "Paper Trading",
+            "Deployment",
+            "Monitoring and Scaling"
+          ]
+        },
+        {
+          "heading": "Lesson Page Pattern",
+          "bullets": [
+            "Short video at the top",
+            "Plain-English summary below it",
+            "Link to the matching Notion lesson page",
+            "One required action item",
+            "Optional case study or reference link"
+          ]
+        },
+        {
+          "heading": "How Notion Should Plug In",
+          "paragraphs": [
+            "Notion should not be the main navigation shell of the academy. The site should be. But the site should send students into the relevant Notion page whenever they need durable detail, templates, checklists, or project structure.",
+            "That keeps the academy polished while preserving all the practical utility of the Notion workspace."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Student Access Plan",
+      "sections": [
+        {
+          "heading": "Day-One Student Access",
+          "bullets": [
+            "Start Here",
+            "Module 1 through Module 10",
+            "Student Dashboard",
+            "Glossary",
+            "Student Project Template",
+            "Launch Track",
+            "Weekly Roadmap",
+            "Metrics Cheat Sheet",
+            "Validation Summary Table",
+            "Labs",
+            "Playbooks",
+            "Capstone Build Checklist",
+            "Case Study - ETH Short Bot",
+            "Case Study - Hyperliquid Testnet Deployment"
+          ]
+        },
+        {
+          "heading": "Keep Instructor-Only At First",
+          "bullets": [
+            "Instructor Delivery Guide",
+            "Academy Delivery Blueprint",
+            "Academy Lesson Map",
+            "Video Outline Pack - Foundations",
+            "Video Script Pack - Foundations",
+            "Access & Visibility Matrix",
+            "Algo Trader Dev Log"
+          ]
+        },
+        {
+          "heading": "Reference Pages",
+          "paragraphs": [
+            "The deeper technical reference pages can be shared later or selectively linked from lessons. They should not become the default reading path for new students."
+          ],
+          "bullets": [
+            "Backtesting & Strategy",
+            "Purged Walk-Forward & Calibration",
+            "Performance Evaluation Framework",
+            "Live Trading Plan (Binance Futures)",
+            "Next Steps & Roadmap",
+            "Setup & Environment"
+          ]
+        },
+        {
+          "heading": "Simple Recommendation",
+          "paragraphs": [
+            "Launch with a clean student-facing subset and keep the instructor and internal pages separate. That gives students clarity while still letting you improve the system behind the scenes."
+          ]
+        }
+      ]
+    }
+  ]
+}
