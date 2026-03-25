@@ -73,8 +73,62 @@ cat /opt/KalenTheDon/deployment/hyperliquid_testnet_runner.log
 /opt/KalenTheDon/.venv/bin/python /opt/KalenTheDon/src/deployment/hyperliquid_testnet_status.py
 ```
 
+## Local Shortcuts
+
+After opening a new local terminal:
+
+```bash
+ktd-do-ssh
+ktd-do-timer
+ktd-do-logs
+ktd-do-hl-check
+ktd-do-hl-once
+```
+
+These are defined in [project_aliases.zsh](/Users/kalenthedon/KalenTheDon/project_aliases.zsh).
+
+## Operating The Droplet
+
+Normal day-to-day:
+- let `ktd-hyperliquid-testnet.timer` run automatically
+- use `ktd-do-hl-check` to see current exchange state
+- use `ktd-do-logs` if a cycle fails
+
+When updating the repo on the server:
+
+```bash
+ktd-do-ssh
+cd /opt/KalenTheDon
+git pull origin main
+./.venv/bin/pip install -r requirements.txt
+systemctl daemon-reload
+systemctl restart ktd-hyperliquid-testnet.timer
+```
+
+When you want one immediate cycle outside the schedule:
+
+```bash
+ktd-do-hl-once
+```
+
+If you need to pause the bot:
+
+```bash
+ktd-do-ssh
+systemctl stop ktd-hyperliquid-testnet.timer
+systemctl disable ktd-hyperliquid-testnet.timer
+```
+
+To resume:
+
+```bash
+ktd-do-ssh
+systemctl enable --now ktd-hyperliquid-testnet.timer
+```
+
 ## Notes
 
 - runtime signal source on the VPS will be Hyperliquid live bars
 - research source remains Binance Futures
 - the VPS should use the real trading account address plus your testnet signing wallet secret via `/etc/ktd/hyperliquid-testnet.env`
+- sklearn is pinned to `1.6.1` to match the saved model bundle

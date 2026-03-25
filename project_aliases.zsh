@@ -1,5 +1,7 @@
 export KTD_REPO="/Users/kalenthedon/KalenTheDon"
 export KTD_PY="$KTD_REPO/.venv/bin/python"
+export KTD_DO_HOST="root@167.71.215.65"
+export KTD_DO_KEY="$HOME/.ssh/ktd_do_ed25519"
 
 alias ktd-cd='cd "$KTD_REPO"'
 alias ktd-venv='source "$KTD_REPO/.venv/bin/activate"'
@@ -18,6 +20,11 @@ alias ktd-hl-testnet-daemon='cd "$KTD_REPO" && "$KTD_PY" src/deployment/hyperliq
 alias ktd-hl-testnet-transfer='cd "$KTD_REPO" && "$KTD_PY" src/deployment/hyperliquid_testnet_transfer.py'
 alias ktd-hl-testnet-check='cd "$KTD_REPO" && "$KTD_PY" src/deployment/hyperliquid_testnet_status.py'
 alias ktd-hl-testnet-check-json='cd "$KTD_REPO" && "$KTD_PY" src/deployment/hyperliquid_testnet_status.py --json'
+alias ktd-do-ssh='ssh -i "$KTD_DO_KEY" "$KTD_DO_HOST"'
+alias ktd-do-timer='ssh -i "$KTD_DO_KEY" "$KTD_DO_HOST" "systemctl status --no-pager ktd-hyperliquid-testnet.timer"'
+alias ktd-do-logs='ssh -i "$KTD_DO_KEY" "$KTD_DO_HOST" "journalctl -u ktd-hyperliquid-testnet.service -n 100 --no-pager"'
+alias ktd-do-hl-check='ssh -i "$KTD_DO_KEY" "$KTD_DO_HOST" "cd /opt/KalenTheDon && set -a && source /etc/ktd/hyperliquid-testnet.env && set +a && /opt/KalenTheDon/.venv/bin/python /opt/KalenTheDon/src/deployment/hyperliquid_testnet_status.py"'
+alias ktd-do-hl-once='ssh -i "$KTD_DO_KEY" "$KTD_DO_HOST" "cd /opt/KalenTheDon && set -a && source /etc/ktd/hyperliquid-testnet.env && set +a && /opt/KalenTheDon/.venv/bin/python /opt/KalenTheDon/src/deployment/hyperliquid_testnet_runner.py --slippage-bps 10.0"'
 alias ktd-paper-signals='cd "$KTD_REPO" && tail -n 20 deployment/paper_signal_log.csv'
 alias ktd-paper-trades='cd "$KTD_REPO" && tail -n 20 deployment/paper_trade_log.csv'
 alias ktd-paper-state='cd "$KTD_REPO" && cat deployment/paper_runtime_state.json'

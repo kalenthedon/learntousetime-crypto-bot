@@ -112,6 +112,16 @@ Open a new VS Code terminal, then use:
   - readable Hyperliquid testnet status report
 - `ktd-hl-testnet-check-json`
   - machine-readable Hyperliquid testnet status
+- `ktd-do-ssh`
+  - SSH into the DigitalOcean Droplet
+- `ktd-do-timer`
+  - show the VPS timer status
+- `ktd-do-logs`
+  - show the last VPS service logs
+- `ktd-do-hl-check`
+  - show the VPS Hyperliquid bot status
+- `ktd-do-hl-once`
+  - force one immediate VPS Hyperliquid cycle
 
 ## Restarting VS Code
 
@@ -339,6 +349,31 @@ Server-ready files now exist:
 The intended next hosting model is:
 - keep research local
 - run Hyperliquid testnet execution from a VPS using the systemd timer
+
+Current VPS host:
+- DigitalOcean Droplet `167.71.215.65`
+- SSH key: `/Users/kalenthedon/.ssh/ktd_do_ed25519`
+
+Daily VPS operations:
+- `ktd-do-timer`
+  - confirm the hourly timer is still active
+- `ktd-do-hl-check`
+  - confirm current exchange position/state
+- `ktd-do-logs`
+  - inspect recent failures or warnings
+- `ktd-do-hl-once`
+  - run one immediate manual cycle
+
+When updating the server after repo changes:
+1. `ktd-do-ssh`
+2. `cd /opt/KalenTheDon`
+3. `git pull origin main`
+4. `./.venv/bin/pip install -r requirements.txt`
+5. `systemctl daemon-reload`
+6. `systemctl restart ktd-hyperliquid-testnet.timer`
+
+Runtime compatibility note:
+- sklearn is pinned to `1.6.1` because the saved live model bundle was built with that version
 
 ## Current Recommendation
 
