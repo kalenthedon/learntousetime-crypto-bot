@@ -213,6 +213,7 @@ Files:
 - ops polish pages: [lesson_pages_ops_polish.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_ops_polish.json)
 - navigation pages: [lesson_pages_navigation.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_navigation.json)
 - lesson finishers: [lesson_page_finishers.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_page_finishers.json)
+- launch track pages: [lesson_pages_launch_track.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_launch_track.json)
 - sync script: [notion_sync.py](/Users/kalenthedon/KalenTheDon/src/ops/notion_sync.py)
 
 Setup flow:

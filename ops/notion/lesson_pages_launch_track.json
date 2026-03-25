@@ -1,0 +1,122 @@
+{
+  "pages": [
+    {
+      "title": "Launch Track",
+      "sections": [
+        {
+          "heading": "What This Page Is For",
+          "paragraphs": [
+            "This page gives students a practical path from strategy idea to paper-trade-ready system. It is not the full curriculum. It is the execution path through the curriculum.",
+            "The goal is to stop students from trying to jump straight from an interesting chart to live trading."
+          ]
+        },
+        {
+          "heading": "Phase 1 - Frame The Project",
+          "numbered": [
+            "Choose one market and one timeframe",
+            "Write a falsifiable hypothesis",
+            "Create one page from Student Project Template",
+            "State the intended execution venue early"
+          ]
+        },
+        {
+          "heading": "Phase 2 - Build The Research Layer",
+          "numbered": [
+            "Collect and clean the data",
+            "Define labels and feature families",
+            "Run walk-forward validation",
+            "Translate predictions into execution policy candidates"
+          ]
+        },
+        {
+          "heading": "Phase 3 - Decide Whether The Strategy Is Real",
+          "numbered": [
+            "Review return, profit factor, drawdown, and trade count together",
+            "Run temporal and recent-window checks",
+            "Apply cost stress",
+            "Reject or shadow any candidate that is still too fragile"
+          ]
+        },
+        {
+          "heading": "Phase 4 - Validate Operationally",
+          "numbered": [
+            "Run local paper trading",
+            "Run exchange-side testnet execution when possible",
+            "Confirm logs, state, scheduling, and recovery paths",
+            "Document the result in the project page"
+          ]
+        },
+        {
+          "heading": "Phase 5 - Launch Standard",
+          "bullets": [
+            "If the candidate is weak, keep it in research",
+            "If the candidate is promising but not stable, keep it in paper or shadow mode",
+            "Only consider staged deployment after the research and operational gates are both clearly satisfied"
+          ]
+        },
+        {
+          "heading": "Use These Pages Alongside The Launch Track",
+          "bullets": [
+            "Student Dashboard",
+            "Student Project Template",
+            "Capstone Build Checklist",
+            "Playbooks"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Weekly Roadmap",
+      "sections": [
+        {
+          "heading": "How To Use The Roadmap",
+          "paragraphs": [
+            "This is a suggested pacing structure for students who want a guided progression. It assumes steady work over several weeks rather than trying to compress everything into one burst."
+          ]
+        },
+        {
+          "heading": "Weeks 1-2 Foundations",
+          "bullets": [
+            "Read Start Here",
+            "Work through Module 1 and Module 2",
+            "Choose a first market and timeframe",
+            "Create the Student Project Template page"
+          ]
+        },
+        {
+          "heading": "Weeks 3-4 Modeling And Backtesting",
+          "bullets": [
+            "Work through Module 3, Module 4, and Module 5",
+            "Define labels and core feature families",
+            "Run the first serious walk-forward backtest",
+            "Summarize the first viable and non-viable candidates"
+          ]
+        },
+        {
+          "heading": "Weeks 5-6 Robustness And Paper Trading",
+          "bullets": [
+            "Work through Module 6 and Module 7",
+            "Stress the strategy across time and cost assumptions",
+            "Decide whether the project deserves paper trading",
+            "Start paper or testnet execution if justified"
+          ]
+        },
+        {
+          "heading": "Weeks 7-8 Deployment And Capstone Review",
+          "bullets": [
+            "Work through Module 8, Module 9, and Module 10",
+            "Document hosting, monitoring, and recovery paths",
+            "Complete the Capstone Build Checklist",
+            "Make a final decision: blocked, research-only, paper-ready, or staged deployment candidate"
+          ]
+        },
+        {
+          "heading": "Instructor Note",
+          "paragraphs": [
+            "The roadmap is meant to focus attention, not force students into fake speed. If a student is still weak on robustness, they should not be rushed into later stages just because the calendar says so."
+          ]
+        }
+      ]
+    }
+  ]
+}

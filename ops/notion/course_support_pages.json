@@ -72,6 +72,28 @@
         "Execution and deployment terms",
         "Risk and operations terms"
       ]
+    },
+    {
+      "title": "Launch Track",
+      "emoji": "🚀",
+      "summary": "A step-by-step student path for moving from an idea to a paper-trade-ready project without skipping validation.",
+      "sections": [
+        "Project framing",
+        "Research and backtesting",
+        "Robustness and gating",
+        "Paper trading and deployment readiness"
+      ]
+    },
+    {
+      "title": "Weekly Roadmap",
+      "emoji": "🗓️",
+      "summary": "A simple weekly plan that tells students what to focus on in sequence instead of trying to absorb the whole workspace at once.",
+      "sections": [
+        "Weeks 1-2 foundations",
+        "Weeks 3-4 modeling and backtesting",
+        "Weeks 5-6 robustness and paper trading",
+        "Weeks 7-8 deployment and capstone review"
+      ]
     }
   ]
 }
