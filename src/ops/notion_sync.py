@@ -19,6 +19,7 @@ NOTION_PARENT_PAGE_ID_ENV = "NOTION_PARENT_PAGE_ID"
 NOTION_API_VERSION_ENV = "NOTION_API_VERSION"
 DEFAULT_NOTION_API_VERSION = "2026-03-11"
 DEFAULT_STRUCTURE_PATH = Path("ops/notion/course_structure.json")
+DEFAULT_COURSE_MAP_PATH = Path("ops/notion/course_map.json")
 
 
 def load_local_env_file(path: Path = NOTION_ENV_PATH) -> None:
@@ -142,6 +143,16 @@ def build_bullet_block(text: str) -> dict:
     }
 
 
+def build_numbered_block(text: str) -> dict:
+    return {
+        "object": "block",
+        "type": "numbered_list_item",
+        "numbered_list_item": {
+            "rich_text": [{"type": "text", "text": {"content": text}}],
+        },
+    }
+
+
 def page_title_from_page(page: dict) -> str:
     title_prop = ((page.get("properties") or {}).get("title") or {}).get("title") or []
     return "".join(chunk.get("plain_text", "") for chunk in title_prop).strip()
@@ -174,6 +185,22 @@ def build_page_children(page_spec: dict) -> list[dict]:
             "Use this section to adapt the lesson to your delivery style, examples, and student level."
         )
     )
+    return blocks
+
+
+def build_course_map_children(course_map: dict) -> list[dict]:
+    blocks = [build_paragraph_block(course_map["summary"])]
+    blocks.append(build_heading_block("Primary Student Journey", level=2))
+    blocks.extend(build_numbered_block(item) for item in course_map.get("student_path", []))
+    blocks.append(build_heading_block("Where Existing Pages Best Fit", level=2))
+    for item in course_map.get("reference_mappings", []):
+        blocks.append(
+            build_bullet_block(f"{item['existing_page']} -> {item['target']}. {item['notes']}")
+        )
+    blocks.append(build_heading_block("Keep Standalone", level=2))
+    blocks.extend(build_bullet_block(item) for item in course_map.get("keep_standalone", []))
+    blocks.append(build_heading_block("Recommended Build Order", level=2))
+    blocks.extend(build_numbered_block(item) for item in course_map.get("next_build_order", []))
     return blocks
 
 
@@ -243,6 +270,49 @@ def bootstrap_structure(structure_path: Path, dry_run: bool = False) -> dict:
     }
 
 
+def create_course_map(course_map_path: Path, dry_run: bool = False) -> dict:
+    config = notion_config()
+    client = NotionClient(token=config["token"], api_version=config["api_version"])
+    parent = client.retrieve_page(config["parent_page_id"])
+    existing = existing_child_pages(client, config["parent_page_id"])
+    course_map = load_structure(course_map_path)
+    title = str(course_map["title"]).strip()
+    if title in existing:
+        return {
+            "ok": True,
+            "dry_run": dry_run,
+            "parent_page_id": config["parent_page_id"],
+            "parent_page_title": page_title_from_page(parent),
+            "created": False,
+            "skipped_reason": "page_already_exists",
+            "page_title": title,
+        }
+    if dry_run:
+        return {
+            "ok": True,
+            "dry_run": True,
+            "parent_page_id": config["parent_page_id"],
+            "parent_page_title": page_title_from_page(parent),
+            "created": True,
+            "page_title": title,
+        }
+    page = client.create_child_page(
+        parent_page_id=config["parent_page_id"],
+        title=title,
+        children=build_course_map_children(course_map),
+        emoji=course_map.get("emoji"),
+    )
+    return {
+        "ok": True,
+        "dry_run": False,
+        "parent_page_id": config["parent_page_id"],
+        "parent_page_title": page_title_from_page(parent),
+        "created": True,
+        "page_title": title,
+        "page_id": page.get("id"),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Connect and bootstrap Notion pages for Learn To Use Time.")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -253,12 +323,18 @@ def main() -> None:
     bootstrap_parser.add_argument("--dry-run", action="store_true")
     bootstrap_parser.add_argument("--structure-path", default=str(DEFAULT_STRUCTURE_PATH))
 
+    course_map_parser = subparsers.add_parser("course-map", help="Create a clean course map page under the parent page.")
+    course_map_parser.add_argument("--dry-run", action="store_true")
+    course_map_parser.add_argument("--course-map-path", default=str(DEFAULT_COURSE_MAP_PATH))
+
     args = parser.parse_args()
 
     if args.command == "check":
         result = check_access()
     elif args.command == "bootstrap":
         result = bootstrap_structure(Path(args.structure_path), dry_run=bool(args.dry_run))
+    elif args.command == "course-map":
+        result = create_course_map(Path(args.course_map_path), dry_run=bool(args.dry_run))
     else:
         raise RuntimeError(f"Unsupported command: {args.command}")
     print(json.dumps(result, indent=2, sort_keys=True, default=str))

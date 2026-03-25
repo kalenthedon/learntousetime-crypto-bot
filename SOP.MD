@@ -134,6 +134,10 @@ Open a new VS Code terminal, then use:
   - preview which course pages would be created under the selected Notion parent page
 - `ktd-notion-bootstrap`
   - create the saved Learn To Use Time course shell in Notion without touching existing child pages
+- `ktd-notion-course-map-dry`
+  - preview creation of the clean Course Map page in Notion
+- `ktd-notion-course-map`
+  - create the clean Course Map page that maps old pages into the new module structure
 
 ## Restarting VS Code
 
@@ -189,6 +193,7 @@ Unified-account note:
 Files:
 - env template: [notion.env.example](/Users/kalenthedon/KalenTheDon/deployment/notion.env.example)
 - course structure: [course_structure.json](/Users/kalenthedon/KalenTheDon/ops/notion/course_structure.json)
+- course map: [course_map.json](/Users/kalenthedon/KalenTheDon/ops/notion/course_map.json)
 - sync script: [notion_sync.py](/Users/kalenthedon/KalenTheDon/src/ops/notion_sync.py)
 
 Setup flow:
@@ -200,6 +205,7 @@ Setup flow:
 6. Run `ktd-notion-check`.
 7. Run `ktd-notion-bootstrap-dry`.
 8. Run `ktd-notion-bootstrap` once the preview looks correct.
+9. Run `ktd-notion-course-map` to create the clean top-level course map page.
 
 Behavior:
 - the bootstrap command creates only missing child pages under the chosen parent page

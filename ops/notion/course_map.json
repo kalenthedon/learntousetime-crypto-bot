@@ -1,0 +1,69 @@
+{
+  "title": "Course Map",
+  "emoji": "🗺️",
+  "summary": "This page is the clean student-facing map for Learn To Use Time. The new module pages are the primary teaching path. Older pages remain valuable, but they should be treated as supporting references or source material to fold into the modules over time.",
+  "student_path": [
+    "Start Here",
+    "Module 1 - Algo Trading Foundations",
+    "Module 2 - Choose A Market And Hypothesis",
+    "Module 3 - Data Collection And Cleaning",
+    "Module 4 - Labels Features And Models",
+    "Module 5 - Backtesting And Evaluation",
+    "Module 6 - Robustness And Promotion Gates",
+    "Module 7 - Paper Trading",
+    "Module 8 - VPS Deployment",
+    "Module 9 - Live Execution And Risk Controls",
+    "Module 10 - Monitoring Iteration And Scaling",
+    "Labs",
+    "Playbooks"
+  ],
+  "reference_mappings": [
+    {
+      "existing_page": "Setup & Environment",
+      "target": "Start Here, Module 8 - VPS Deployment, Playbooks",
+      "notes": "Use the practical setup steps in Start Here, move hosting and secrets handling into Module 8, and keep repeatable operator commands in Playbooks."
+    },
+    {
+      "existing_page": "Backtesting & Strategy",
+      "target": "Module 4 - Labels Features And Models, Module 5 - Backtesting And Evaluation",
+      "notes": "Keep predictive model mechanics in Module 4 and move execution-policy conversion, metrics, and interpretation into Module 5."
+    },
+    {
+      "existing_page": "Purged Walk-Forward & Calibration",
+      "target": "Module 4 - Labels Features And Models, Module 6 - Robustness And Promotion Gates",
+      "notes": "Teach purged walk-forward as part of the model-validation stack, and use calibration and split-discipline as part of robustness."
+    },
+    {
+      "existing_page": "Performance Evaluation Framework",
+      "target": "Module 5 - Backtesting And Evaluation, Module 6 - Robustness And Promotion Gates",
+      "notes": "Vanity metrics belong in Module 5, while temporal stability, cost stress, and go-live filters belong in Module 6."
+    },
+    {
+      "existing_page": "Live Trading Plan (Binance Futures)",
+      "target": "Module 9 - Live Execution And Risk Controls",
+      "notes": "Use this as the base for live-trading safeguards, staged rollout, and risk control examples."
+    },
+    {
+      "existing_page": "Next Steps & Roadmap",
+      "target": "Module 10 - Monitoring Iteration And Scaling",
+      "notes": "This is the natural place for iteration logic, future branches, and separate-bot expansion."
+    },
+    {
+      "existing_page": "Algo Trader Dev Log",
+      "target": "Playbooks",
+      "notes": "Keep this as an internal operator and research log. It is useful source material, but it should not be part of the main beginner lesson path."
+    }
+  ],
+  "keep_standalone": [
+    "Algo Trader Dev Log should stay as a separate working log.",
+    "Playbooks should stay operational and checklist-driven rather than lesson-style.",
+    "Labs should stay exercise-driven and point students back to the relevant modules."
+  ],
+  "next_build_order": [
+    "Expand Start Here into a true student onboarding page.",
+    "Fully write Module 1 through Module 3 in plain English before diving into code-heavy material.",
+    "Use the current Backtesting & Strategy, Purged Walk-Forward & Calibration, and Performance Evaluation Framework pages as source material for Modules 4 through 6.",
+    "Use the current Hyperliquid and VPS workflow as source material for Modules 7 through 9.",
+    "Keep Module 10 focused on maintenance, iteration, and multi-bot expansion."
+  ]
+}
