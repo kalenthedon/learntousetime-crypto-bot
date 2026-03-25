@@ -12,7 +12,7 @@ Build and operate crypto trading bots that are:
 Current operating rule:
 - ETH on Binance Futures is the only approved live candidate.
 - LTC on Binance Futures is the best separate-bot research candidate, but it is not approved yet.
-- stock options are now a separate research branch, not part of the current crypto deployment path
+- stock options have been moved into a separate repo at `/Users/kalenthedon/Projects/LearnToUseTime-Options`
 
 Execution venue note:
 - the approved ETH strategy is still validated on Binance Futures data
@@ -69,53 +69,6 @@ LTC / Binance Futures:
 Other tested markets:
 - BTC, SOL, XRP, DOGE, ADA, AVAX, BNB, LINK do not currently justify their own bot on the ETH template
 
-## Options Bot Status
-
-Options are now treated as their own bot family.
-
-Current state:
-- no approved options bot yet
-- no options paper/live execution venue is wired yet
-- the repo now contains an options research bootstrap only
-
-Starter files:
-- env template: [alpaca_options.env.example](/Users/kalenthedon/KalenTheDon/deployment/alpaca_options.env.example)
-- [alpaca_options.py](/Users/kalenthedon/KalenTheDon/src/data/alpaca_options.py)
-- [contracts.py](/Users/kalenthedon/KalenTheDon/src/options/contracts.py)
-- [features.py](/Users/kalenthedon/KalenTheDon/src/options/features.py)
-- [labels.py](/Users/kalenthedon/KalenTheDon/src/options/labels.py)
-- [capture_alpaca_option_chain.py](/Users/kalenthedon/KalenTheDon/src/options/capture_alpaca_option_chain.py)
-- [collect_alpaca_option_history.py](/Users/kalenthedon/KalenTheDon/src/options/collect_alpaca_option_history.py)
-- [universe.py](/Users/kalenthedon/KalenTheDon/src/options/universe.py)
-- [run_options_research.py](/Users/kalenthedon/KalenTheDon/src/backtests/run_options_research.py)
-- [options_bot_plan.md](/Users/kalenthedon/KalenTheDon/ops/options/options_bot_plan.md)
-
-What this branch does now:
-- captures a live filtered option chain from Alpaca
-- can append repeated filtered snapshots into a local history CSV
-- validates a flat option-chain snapshot dataset
-- builds option-specific features
-- builds a first-pass premium-return label
-- runs walk-forward ML research with logistic regression
-- writes a summary JSON to `experiments/options_research_summary.json`
-
-What it does not do yet:
-- model assignment / exercise
-- place paper or live option orders
-- run a full options PnL backtest with strike/expiry roll logic
-
-Chosen first path:
-- underlying: `SPY`
-- structure: `single-leg long puts`
-- contract window: roughly `7-21 DTE`
-- liquidity bias: moderate-delta puts with tighter spreads and meaningful open interest
-
-Reason:
-- `SPY` has the cleanest retail options liquidity
-- ETF options avoid single-stock earnings noise as the first build
-- long puts keep max loss capped at premium paid
-- this aligns with the downside-prediction DNA already proven in the crypto branch
-
 ## Commands You Will Actually Use
 
 These aliases are auto-loaded from [project_aliases.zsh](/Users/kalenthedon/KalenTheDon/project_aliases.zsh) through `~/.zshrc`.
@@ -130,14 +83,10 @@ Open a new VS Code terminal, then use:
   - rebuild and open the research dashboard summary
 - `ktd-backtest`
   - run the full backtest / promotion pipeline
-- `ktd-options-research`
-  - run the starter options ML research pipeline on a chain-snapshot CSV
-- `ktd-options-capture`
-  - capture the current filtered Alpaca option chain for the SPY long-put branch
-- `ktd-options-collect`
-  - append one filtered SPY put-chain snapshot into the local options history CSV
 - `ktd-portability`
   - run the saved cross-market portability script
+- `ktd-options-repo`
+  - jump into the separate SPY options repo
 - `ktd-signal`
   - run one live signal cycle against the current manifest
 - `ktd-paper-once`
