@@ -85,12 +85,14 @@ Starter files:
 - [features.py](/Users/kalenthedon/KalenTheDon/src/options/features.py)
 - [labels.py](/Users/kalenthedon/KalenTheDon/src/options/labels.py)
 - [capture_alpaca_option_chain.py](/Users/kalenthedon/KalenTheDon/src/options/capture_alpaca_option_chain.py)
+- [collect_alpaca_option_history.py](/Users/kalenthedon/KalenTheDon/src/options/collect_alpaca_option_history.py)
 - [universe.py](/Users/kalenthedon/KalenTheDon/src/options/universe.py)
 - [run_options_research.py](/Users/kalenthedon/KalenTheDon/src/backtests/run_options_research.py)
 - [options_bot_plan.md](/Users/kalenthedon/KalenTheDon/ops/options/options_bot_plan.md)
 
 What this branch does now:
 - captures a live filtered option chain from Alpaca
+- can append repeated filtered snapshots into a local history CSV
 - validates a flat option-chain snapshot dataset
 - builds option-specific features
 - builds a first-pass premium-return label
@@ -132,6 +134,8 @@ Open a new VS Code terminal, then use:
   - run the starter options ML research pipeline on a chain-snapshot CSV
 - `ktd-options-capture`
   - capture the current filtered Alpaca option chain for the SPY long-put branch
+- `ktd-options-collect`
+  - append one filtered SPY put-chain snapshot into the local options history CSV
 - `ktd-portability`
   - run the saved cross-market portability script
 - `ktd-signal`

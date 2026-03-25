@@ -14,6 +14,7 @@ ALPACA_DATA_FEED_ENV = "ALPACA_DATA_FEED"
 ALPACA_ENV_PATH = Path("deployment/alpaca_options.env")
 ALPACA_DATA_BASE_URL = "https://data.alpaca.markets"
 ALPACA_TRADING_BASE_URL = "https://paper-api.alpaca.markets"
+ALPACA_SNAPSHOT_BATCH_SIZE = 20
 
 
 def load_local_env_file(path: Path = ALPACA_ENV_PATH) -> None:
@@ -98,11 +99,17 @@ def fetch_option_snapshots(symbols: Iterable[str], feed: str | None = None) -> d
     symbols = [str(symbol).upper() for symbol in symbols]
     if not symbols:
         return {}
-    params = {
-        "symbols": ",".join(symbols),
-        "feed": feed or alpaca_data_feed(),
-    }
-    return _request_json(ALPACA_DATA_BASE_URL, "/v1beta1/options/snapshots", params=params)
+    merged = {"snapshots": {}}
+    batch_size = ALPACA_SNAPSHOT_BATCH_SIZE
+    for start in range(0, len(symbols), batch_size):
+        batch = symbols[start : start + batch_size]
+        params = {
+            "symbols": ",".join(batch),
+            "feed": feed or alpaca_data_feed(),
+        }
+        payload = _request_json(ALPACA_DATA_BASE_URL, "/v1beta1/options/snapshots", params=params)
+        merged["snapshots"].update(payload.get("snapshots", {}) or {})
+    return merged
 
 
 def fetch_stock_bars(

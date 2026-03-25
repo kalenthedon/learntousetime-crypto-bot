@@ -10,7 +10,12 @@ import pandas as pd
 if __package__ is None or __package__ == "":
     sys.path.append(str(Path(__file__).resolve().parents[2]))
 
-from src.data.alpaca_options import fetch_option_contracts, fetch_option_snapshots, snapshots_to_frame
+from src.data.alpaca_options import (
+    fetch_option_contracts,
+    fetch_option_snapshots,
+    fetch_stock_bars,
+    snapshots_to_frame,
+)
 from src.options.universe import filter_long_put_candidates, score_long_put_candidates
 
 
@@ -32,8 +37,28 @@ def capture_spy_long_put_chain(
         expiration_lte=exp_lte.isoformat(),
         option_type="put",
     )
-    snapshots = fetch_option_snapshots(contract.get("symbol") for contract in contracts)
-    frame = snapshots_to_frame(contracts, snapshots)
+    if not contracts:
+        out_path = Path(output_path)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame().to_csv(out_path, index=False)
+        return pd.DataFrame()
+
+    spot_bars = fetch_stock_bars(underlying_symbol, timeframe="1Hour", limit=1)
+    if spot_bars.empty:
+        raise RuntimeError(f"Could not fetch latest stock bar for {underlying_symbol}")
+    spot_price = float(spot_bars["close"].iloc[-1])
+
+    contracts_df = pd.DataFrame(contracts).copy()
+    contracts_df["strike_price"] = pd.to_numeric(contracts_df["strike_price"], errors="coerce")
+    contracts_df = contracts_df.loc[
+        contracts_df["strike_price"].between(spot_price * 0.90, spot_price * 1.02)
+    ].copy()
+    contracts_df["strike_distance"] = (contracts_df["strike_price"] - spot_price).abs()
+    contracts_df = contracts_df.sort_values(["expiration_date", "strike_distance"]).head(120)
+
+    selected_contracts = contracts_df.to_dict(orient="records")
+    snapshots = fetch_option_snapshots(contract.get("symbol") for contract in selected_contracts)
+    frame = snapshots_to_frame(selected_contracts, snapshots)
     frame = filter_long_put_candidates(frame)
     frame = score_long_put_candidates(frame)
 
