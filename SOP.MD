@@ -200,6 +200,7 @@ Files:
 - course map: [course_map.json](/Users/kalenthedon/KalenTheDon/ops/notion/course_map.json)
 - lesson pages: [lesson_pages_foundations.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_foundations.json)
 - advanced lesson pages: [lesson_pages_advanced.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_advanced.json)
+- core deep-dive pages: [lesson_pages_core_deepdive.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_core_deepdive.json)
 - sync script: [notion_sync.py](/Users/kalenthedon/KalenTheDon/src/ops/notion_sync.py)
 
 Setup flow:

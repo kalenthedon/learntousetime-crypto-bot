@@ -1,0 +1,246 @@
+{
+  "pages": [
+    {
+      "title": "Module 4 - Labels Features And Models",
+      "sections": [
+        {
+          "heading": "Why This Module Is The Real Core",
+          "paragraphs": [
+            "Most students think the model is the hard part. In practice, the hardest part is deciding what the model should predict, what information it is allowed to see, and how that prediction will later become a trade.",
+            "This is why labels, features, and validation design belong together. If any one of those pieces is weak, the whole strategy becomes fragile."
+          ]
+        },
+        {
+          "heading": "The Label Controls The Strategy",
+          "paragraphs": [
+            "A label is not just a machine-learning target. It is the formal statement of the edge hypothesis.",
+            "If the label asks whether price will move down by a meaningful amount within the next 8 bars, then the strategy is implicitly being designed for short-horizon downside prediction. That one decision already shapes the holding period, entry logic, and realistic trade frequency."
+          ],
+          "bullets": [
+            "Longer horizon labels often reduce noise but can reduce trade count",
+            "Smaller thresholds increase activity but can destroy quality through fee drag",
+            "Changing the label can matter more than changing the model"
+          ]
+        },
+        {
+          "heading": "Concrete Example",
+          "paragraphs": [
+            "Suppose two students use the same ETH 1h data and the same logistic regression model.",
+            "Student A predicts any small downside move over the next 4 bars. Student B predicts a clearer downside move over the next 8 bars with a higher threshold.",
+            "Student A will usually get more signals, but those signals may be too noisy to survive costs. Student B may get fewer trades, but the execution policy may be easier to make viable."
+          ]
+        },
+        {
+          "heading": "Feature Families Students Should Understand",
+          "bullets": [
+            "Momentum features: what has price been doing recently",
+            "Volatility features: how unstable or compressed conditions are",
+            "Relative-position features: where price sits versus moving averages or ranges",
+            "Regime features: whether the market backdrop is trending, bearish, or sideways",
+            "Volume or participation features: whether moves are occurring with meaningful activity"
+          ]
+        },
+        {
+          "heading": "Leakage Rule",
+          "paragraphs": [
+            "A feature is only valid if it could have been known exactly when the trade decision is made. This seems obvious, but it is the most common place students fool themselves.",
+            "If a feature accidentally incorporates future information, even indirectly, the backtest stops being evidence."
+          ],
+          "bullets": [
+            "Do not use future bars inside rolling calculations",
+            "Do not randomize time splits",
+            "Do not let overlapping labels leak across train and test windows"
+          ]
+        },
+        {
+          "heading": "Why Simpler Models Often Win In Teaching",
+          "paragraphs": [
+            "A simpler model makes it easier to understand whether the edge is real or whether the student just built a more complicated curve-fitting machine.",
+            "Logistic regression is often a better first teaching model because the student can focus on label geometry, feature quality, and validation discipline before chasing non-linear complexity."
+          ]
+        },
+        {
+          "heading": "Repo References",
+          "bullets": [
+            "Feature generation lives around src/ml/features.py and related helpers",
+            "The walk-forward research pipeline is centered on src/backtests/run_ml_backtest.py",
+            "Model outputs only become useful after they are translated into execution policy logic"
+          ]
+        },
+        {
+          "heading": "Assignment",
+          "numbered": [
+            "Write one label definition for a mean-reversion short idea and one for a continuation short idea.",
+            "List five candidate features and state exactly what each one is trying to measure.",
+            "Explain which one of those features would be most vulnerable to future leakage and why.",
+            "State why you would start with a simpler model before escalating to a more complex one."
+          ]
+        },
+        {
+          "heading": "What Good Looks Like",
+          "bullets": [
+            "The student can explain the label in plain English",
+            "The student can justify the feature families without buzzwords",
+            "The student understands that the model choice is downstream of strategy framing"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 5 - Backtesting And Evaluation",
+      "sections": [
+        {
+          "heading": "Backtests Answer One Question",
+          "paragraphs": [
+            "The real question is not whether a model predicted well. The real question is whether a strategy could have been traded under realistic conditions and still remained worth trading.",
+            "A proper backtest therefore includes entries, exits, costs, sizing assumptions, and metrics that matter under stress, not just under ideal conditions."
+          ]
+        },
+        {
+          "heading": "The Student Must Learn To Read The Full Profile",
+          "bullets": [
+            "Return tells you what happened",
+            "Profit factor tells you whether the gross win/loss structure makes sense",
+            "Drawdown tells you how painful and fragile the journey was",
+            "Trade count tells you how much evidence you really have",
+            "Trades per year tells you whether the result is practical for the tested span"
+          ]
+        },
+        {
+          "heading": "Why Execution Policy Is Half The Strategy",
+          "paragraphs": [
+            "Students often think the model is the strategy. It is not. The execution policy decides when the probability is high enough, when the setup should be blocked, how long a trade may remain open, and when conditions invalidate the position.",
+            "In this repo, many of the most important improvements came from execution-policy changes rather than model swaps."
+          ]
+        },
+        {
+          "heading": "Concrete Example",
+          "paragraphs": [
+            "A student may find a probability threshold that produces spectacular return but only a tiny number of trades. Another threshold may lower return but produce enough evidence and better operational stability.",
+            "The better strategy is often the one with the healthier balance of return, profit factor, drawdown, and sample depth, not the one with the single biggest headline return."
+          ]
+        },
+        {
+          "heading": "Costs Are Not Optional",
+          "bullets": [
+            "A strategy that works only before commission is not a strategy",
+            "A strategy that breaks under modest slippage is not a strategy",
+            "A strategy that becomes untradeable once hold time and frequency are realistic is not a strategy"
+          ]
+        },
+        {
+          "heading": "Leaderboard Reading Discipline",
+          "numbered": [
+            "Reject impossible or obviously overfit rows first.",
+            "Look for balanced profiles, not just top return.",
+            "Check whether the strategy survives cost stress and recent data.",
+            "Ask whether the trade count supports confidence."
+          ]
+        },
+        {
+          "heading": "Repo References",
+          "bullets": [
+            "Execution policy search and diagnostics live in src/backtests/run_ml_backtest.py",
+            "Cross-run summaries and HTML leaderboard output live in experiments/scripts/summarize_experiments.py",
+            "Promotion and deployment artifacts come from the same research pipeline, so the evaluation logic directly affects live eligibility"
+          ]
+        },
+        {
+          "heading": "Assignment",
+          "numbered": [
+            "Pick three candidate strategies from a leaderboard and rank them by real-world viability rather than by return alone.",
+            "For each one, explain the tradeoff between return, drawdown, and trade count.",
+            "State which one you would paper trade first and why."
+          ]
+        },
+        {
+          "heading": "What Good Looks Like",
+          "bullets": [
+            "The student stops chasing the best headline row",
+            "The student can explain why cost resilience matters",
+            "The student recognizes that low sample depth weakens confidence even when return looks attractive"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 6 - Robustness And Promotion Gates",
+      "sections": [
+        {
+          "heading": "This Module Protects Capital",
+          "paragraphs": [
+            "If Module 5 teaches students how to interpret a backtest, Module 6 teaches them how to distrust one until it proves more.",
+            "A serious strategy is not promoted because it had one strong aggregate result. It is promoted because it remained defensible across time, costs, and recent conditions."
+          ]
+        },
+        {
+          "heading": "Temporal Stability",
+          "paragraphs": [
+            "Students should learn to break a strategy into contiguous segments and ask whether the result only came from one lucky period.",
+            "If one segment carries the entire performance while the rest are weak or negative, the strategy is much less trustworthy than the aggregate row suggests."
+          ],
+          "bullets": [
+            "Positive segment share matters",
+            "Worst segment matters",
+            "Distribution of performance matters more than one total line"
+          ]
+        },
+        {
+          "heading": "Recent-Window Robustness",
+          "paragraphs": [
+            "A strategy that was strong over the full sample but weak in the most recent 26 to 52 weeks may still be historically interesting, but it is not automatically fit for deployment.",
+            "Students should understand that recency checks are not perfection tests. They are relevance tests."
+          ]
+        },
+        {
+          "heading": "Cost Stress",
+          "paragraphs": [
+            "A robust strategy should not collapse the moment costs become slightly worse.",
+            "The point of cost stress is not to assume the worst every time. The point is to see whether the strategy has enough edge margin to survive imperfect execution."
+          ]
+        },
+        {
+          "heading": "Promotion Gates In Plain English",
+          "bullets": [
+            "Enough return quality to justify attention",
+            "Enough trade evidence to support confidence",
+            "Contained drawdown so the strategy is operationally survivable",
+            "Recent behavior that is not obviously broken",
+            "Temporal stability that prevents one-period illusions"
+          ]
+        },
+        {
+          "heading": "Concrete Example",
+          "paragraphs": [
+            "A strategy may pass aggregate metrics but fail because one recent period was deeply negative or because too much of the profit came from one isolated segment.",
+            "That does not mean the research failed. It means the strategy belongs in shadow or research mode, not in live promotion."
+          ]
+        },
+        {
+          "heading": "Repo References",
+          "bullets": [
+            "The promotion logic and viability checks live in src/deployment/live_strategy_manifest.py and src/backtests/run_ml_backtest.py",
+            "Temporal stability and recent-window diagnostics are logged in the experiment outputs and surfaced through the reporting scripts",
+            "The live artifacts only become approved when those gate checks clear"
+          ]
+        },
+        {
+          "heading": "Assignment",
+          "numbered": [
+            "Take one profitable candidate and argue why it should still be blocked from live promotion.",
+            "Take one near-pass candidate and state what additional evidence would be needed to approve it.",
+            "Design a simple promotion gate for a student project and justify each threshold."
+          ]
+        },
+        {
+          "heading": "What Good Looks Like",
+          "bullets": [
+            "The student can say no to a profitable but fragile strategy",
+            "The student understands why shadow mode is a valid outcome",
+            "The student thinks like a risk manager, not just a strategy optimizer"
+          ]
+        }
+      ]
+    }
+  ]
+}
