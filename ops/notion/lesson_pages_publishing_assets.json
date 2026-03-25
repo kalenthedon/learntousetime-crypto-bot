@@ -1,0 +1,106 @@
+{
+  "pages": [
+    {
+      "title": "Teleprompter Script Pack - Foundations",
+      "sections": [
+        {
+          "heading": "Start Here Teleprompter Script",
+          "paragraphs": [
+            "Welcome to Learn To Use Time Academy. This program is built to help you create trading systems the right way, from idea to research to validation to paper trading and deployment. Not hype. Not shortcuts. Real process.",
+            "The academy site will guide you through the lessons. The Notion workspace will be your handbook, your project workspace, and your operating system.",
+            "So here is the rule from day one. Do not try to study ten ideas at once. Pick one market, one timeframe, and one project. Build depth before breadth.",
+            "Your next step after this lesson is simple. Open the Student Project Template, create your first project page, and write the first version of your hypothesis."
+          ]
+        },
+        {
+          "heading": "Module 1 Teleprompter Script",
+          "paragraphs": [
+            "In this lesson I want to separate three things clearly: the model, the strategy, and the bot.",
+            "A model is just one predictive component. A strategy is the full decision logic around entries, exits, filters, and risk. A bot is the operational system that actually runs it.",
+            "A lot of beginners confuse those layers. They think a decent signal means they have a tradable system. They usually do not. They still need execution quality, validation discipline, and operational reliability.",
+            "As you go through this lesson, keep one question in mind. Which layer am I improving right now: research, execution, or operations?"
+          ]
+        },
+        {
+          "heading": "Module 2 Teleprompter Script",
+          "paragraphs": [
+            "This lesson is about choosing a market and writing a real hypothesis. Not a vague opinion. A testable claim.",
+            "The market matters because liquidity, history depth, venue quality, and costs all affect what can actually be validated. The hypothesis matters because it defines what you are trying to prove or disprove before the data starts pushing you around.",
+            "By the end of this lesson, you should be able to say exactly what behavior you think exists, why it might exist, and what kind of result would make you reject the idea."
+          ]
+        },
+        {
+          "heading": "Module 3 Teleprompter Script",
+          "paragraphs": [
+            "Good ideas get destroyed by bad data all the time. This lesson teaches you to treat data quality as part of the strategy, not as a boring setup step.",
+            "You need to know where your data comes from, whether your bars are actually closed, what the history limits are, and whether your research venue and runtime venue behave closely enough for the system you want to run.",
+            "If this layer is weak, everything downstream becomes a polished way to fool yourself. If this layer is strong, your later decisions become much more trustworthy."
+          ]
+        },
+        {
+          "heading": "Recording Notes",
+          "bullets": [
+            "Aim for calm, direct delivery instead of hype",
+            "Keep each video roughly three to five minutes",
+            "End by telling students exactly which Notion page and action to take next"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Academy Page Copy - Foundations",
+      "sections": [
+        {
+          "heading": "Start Here Page Copy",
+          "paragraphs": [
+            "Build your first algorithmic trading project the right way. This lesson explains how the academy works, how the Notion workspace fits in, and what you should do before you touch any serious strategy logic."
+          ],
+          "bullets": [
+            "Primary action: create your first Student Project Template page",
+            "Companion Notion page: Start Here",
+            "Support pages: Student Dashboard, Launch Track"
+          ]
+        },
+        {
+          "heading": "Module 1 Page Copy",
+          "paragraphs": [
+            "Learn the difference between a model, a strategy, and a bot, and understand why most beginner systems fail before they ever deserve real capital."
+          ],
+          "bullets": [
+            "Primary action: write down the three layers of your own system",
+            "Companion Notion page: Module 1 - Algo Trading Foundations",
+            "Support pages: Glossary, Student Project Template"
+          ]
+        },
+        {
+          "heading": "Module 2 Page Copy",
+          "paragraphs": [
+            "Choose a market worth testing and define a falsifiable hypothesis so your research starts from clarity instead of noise."
+          ],
+          "bullets": [
+            "Primary action: write a real hypothesis in your project page",
+            "Companion Notion page: Module 2 - Choose A Market And Hypothesis",
+            "Support pages: Student Project Template, Glossary"
+          ]
+        },
+        {
+          "heading": "Module 3 Page Copy",
+          "paragraphs": [
+            "Learn how to think about data quality, venue choice, and closed-bar discipline so your strategy is built on a trustworthy foundation."
+          ],
+          "bullets": [
+            "Primary action: document your data source, timeframe, and limitations",
+            "Companion Notion page: Module 3 - Data Collection And Cleaning",
+            "Support pages: Reference Index, Setup & Environment"
+          ]
+        },
+        {
+          "heading": "Site Production Rule",
+          "paragraphs": [
+            "Keep the site copy concise and motivational. Let the Notion pages hold the durable detail, templates, and deeper operating logic."
+          ]
+        }
+      ]
+    }
+  ]
+}

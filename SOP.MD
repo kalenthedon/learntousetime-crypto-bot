@@ -220,6 +220,7 @@ Files:
 - case study pages: [lesson_pages_case_studies.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_case_studies.json)
 - academy rollout pages: [lesson_pages_academy_rollout.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_academy_rollout.json)
 - academy script pages: [lesson_pages_academy_scripts.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_academy_scripts.json)
+- publishing asset pages: [lesson_pages_publishing_assets.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_publishing_assets.json)
 - sync script: [notion_sync.py](/Users/kalenthedon/KalenTheDon/src/ops/notion_sync.py)
 
 Setup flow:

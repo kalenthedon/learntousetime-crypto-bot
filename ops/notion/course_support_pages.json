@@ -215,6 +215,28 @@
         "Instructor/internal pages",
         "Simple implementation recommendation"
       ]
+    },
+    {
+      "title": "Teleprompter Script Pack - Foundations",
+      "emoji": "🎤",
+      "summary": "Tighter, record-ready scripts for the first academy lessons so videos can be produced quickly without extra rewriting.",
+      "sections": [
+        "Start Here teleprompter script",
+        "Module 1 teleprompter script",
+        "Module 2 teleprompter script",
+        "Module 3 teleprompter script"
+      ]
+    },
+    {
+      "title": "Academy Page Copy - Foundations",
+      "emoji": "🖥️",
+      "summary": "Website-ready lesson copy for the first academy modules so the site can mirror the curriculum cleanly.",
+      "sections": [
+        "Lesson headlines",
+        "Short summaries",
+        "Student action prompts",
+        "Notion companion references"
+      ]
     }
   ]
 }
