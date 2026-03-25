@@ -39,6 +39,17 @@
         "Paper-trading workflow operational",
         "Deployment and monitoring path documented"
       ]
+    },
+    {
+      "title": "Instructor Delivery Guide",
+      "emoji": "🎓",
+      "summary": "A teaching-side guide for presenting the curriculum in the right order without overwhelming students.",
+      "sections": [
+        "Recommended teaching sequence",
+        "How to use module pages versus reference pages",
+        "How to structure examples and checkpoints",
+        "Common teaching mistakes to avoid"
+      ]
     }
   ]
 }

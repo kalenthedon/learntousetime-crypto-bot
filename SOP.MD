@@ -206,6 +206,7 @@ Files:
 - lesson pages: [lesson_pages_foundations.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_foundations.json)
 - advanced lesson pages: [lesson_pages_advanced.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_advanced.json)
 - core deep-dive pages: [lesson_pages_core_deepdive.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_core_deepdive.json)
+- ops polish pages: [lesson_pages_ops_polish.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_ops_polish.json)
 - sync script: [notion_sync.py](/Users/kalenthedon/KalenTheDon/src/ops/notion_sync.py)
 
 Setup flow:

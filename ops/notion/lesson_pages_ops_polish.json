@@ -1,0 +1,388 @@
+{
+  "pages": [
+    {
+      "title": "Reference Index",
+      "sections": [
+        {
+          "heading": "How To Use This Index",
+          "paragraphs": [
+            "This page separates the main lesson path from the deeper technical references. Students should not start by reading every page in the workspace.",
+            "The recommended flow is: follow the module sequence first, then use the technical pages when a lesson points you there for more depth."
+          ]
+        },
+        {
+          "heading": "Primary Lesson Path",
+          "numbered": [
+            "Start Here",
+            "Module 1 - Algo Trading Foundations",
+            "Module 2 - Choose A Market And Hypothesis",
+            "Module 3 - Data Collection And Cleaning",
+            "Module 4 - Labels Features And Models",
+            "Module 5 - Backtesting And Evaluation",
+            "Module 6 - Robustness And Promotion Gates",
+            "Module 7 - Paper Trading",
+            "Module 8 - VPS Deployment",
+            "Module 9 - Live Execution And Risk Controls",
+            "Module 10 - Monitoring Iteration And Scaling"
+          ]
+        },
+        {
+          "heading": "Technical Reference Pages And Where They Fit",
+          "bullets": [
+            "Setup & Environment -> best used with Start Here and Module 8",
+            "Backtesting & Strategy -> best used with Module 4 and Module 5",
+            "Purged Walk-Forward & Calibration -> best used with Module 4 and Module 6",
+            "Performance Evaluation Framework -> best used with Module 5 and Module 6",
+            "Live Trading Plan (Binance Futures) -> best used with Module 9",
+            "Next Steps & Roadmap -> best used with Module 10",
+            "Algo Trader Dev Log -> keep as operator and research reference, not beginner reading"
+          ]
+        },
+        {
+          "heading": "Operational Pages",
+          "bullets": [
+            "Labs -> where students apply the lesson path",
+            "Playbooks -> where operators follow checklists and recover from issues",
+            "Student Project Template -> where each student documents one build cleanly",
+            "Capstone Build Checklist -> where final readiness is reviewed"
+          ]
+        },
+        {
+          "heading": "Student Rule",
+          "paragraphs": [
+            "If a student feels lost, the correct move is usually not to read more random pages. It is to return to the module path and continue in order."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Student Project Template",
+      "sections": [
+        {
+          "heading": "How To Use This Template",
+          "paragraphs": [
+            "Each student should keep one clean project page per serious strategy idea. That page should capture the full life of the idea from initial hypothesis through final deployment decision.",
+            "This is where students prove they can think and operate like researchers, not just copy settings."
+          ]
+        },
+        {
+          "heading": "Project Header",
+          "bullets": [
+            "Project name",
+            "Market and venue",
+            "Timeframe",
+            "Strategy type",
+            "Current status: research, shadow, paper, or blocked"
+          ]
+        },
+        {
+          "heading": "Required Sections",
+          "numbered": [
+            "Hypothesis: what behavior is being tested and why it might exist",
+            "Data: venue, timeframe, lookback span, and data limits",
+            "Label and feature design: what the model predicts and what information it uses",
+            "Backtest summary: return, profit factor, drawdown, trade count, holding profile",
+            "Robustness summary: segment behavior, recent-window behavior, cost stress",
+            "Paper-trading notes: what happened operationally and what drift was observed",
+            "Decision: continue, revise, pause, or reject"
+          ]
+        },
+        {
+          "heading": "What A Good Project Page Shows",
+          "bullets": [
+            "The student can explain the strategy in plain English",
+            "The student records both strengths and failure modes",
+            "The student does not hide weak evidence behind a single good metric",
+            "The decision at the end is clear and justified"
+          ]
+        },
+        {
+          "heading": "Instructor Review Questions",
+          "numbered": [
+            "Is the hypothesis specific and falsifiable?",
+            "Is the data path realistic for the eventual execution venue?",
+            "Is the backtest profile balanced enough to deserve more work?",
+            "Did the student honestly document why the idea should or should not continue?"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Capstone Build Checklist",
+      "sections": [
+        {
+          "heading": "Purpose",
+          "paragraphs": [
+            "This checklist is the final gate for a student project. It should force an honest answer about whether the project is still a research idea, ready for paper trading, or mature enough for staged deployment."
+          ]
+        },
+        {
+          "heading": "Research Readiness",
+          "bullets": [
+            "The hypothesis is written clearly",
+            "The market and timeframe are justified",
+            "The label and feature design are documented",
+            "The backtest was run with time-ordered validation"
+          ]
+        },
+        {
+          "heading": "Robustness Readiness",
+          "bullets": [
+            "The project was checked for temporal concentration",
+            "The project was checked for recent-window weakness",
+            "The project was stress-tested under worse costs",
+            "The final result is not relying on one vanity metric"
+          ]
+        },
+        {
+          "heading": "Operational Readiness",
+          "bullets": [
+            "There is a paper-trading path",
+            "The operator knows how the bot is scheduled",
+            "Logs and status checks exist",
+            "There is a clear disable or pause path"
+          ]
+        },
+        {
+          "heading": "Final Decision",
+          "numbered": [
+            "Blocked: weak evidence or major operational gaps",
+            "Research-only: interesting but not yet robust enough",
+            "Paper-ready: good enough to validate operationally",
+            "Staged deployment candidate: cleared both research and operational gates"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 7 - Paper Trading",
+      "sections": [
+        {
+          "heading": "What Paper Trading Is For",
+          "paragraphs": [
+            "Paper trading is the operational bridge between a backtest and real execution. It exists to expose mistakes that a clean historical simulation cannot reveal.",
+            "Students should treat paper trading as a serious validation phase, not as a formality."
+          ]
+        },
+        {
+          "heading": "Two Kinds Of Paper Trading",
+          "bullets": [
+            "Local paper trading: simulate fills and state transitions under your own assumptions",
+            "Exchange paper trading: send real testnet orders and handle venue behavior"
+          ]
+        },
+        {
+          "heading": "What To Watch During Paper Trading",
+          "bullets": [
+            "Does the bot act only on closed bars when it is supposed to?",
+            "Do the signals line up with the approved manifest?",
+            "Do fills, positions, and logs stay internally consistent?",
+            "Does the realized behavior still resemble the backtest assumptions?"
+          ]
+        },
+        {
+          "heading": "Scheduling Logic",
+          "paragraphs": [
+            "An hourly strategy does not need constant decision-making. It needs one correct decision after each fully closed hourly bar.",
+            "This is why schedulers, daemons, and always-on hosts matter. Reliability is part of the strategy."
+          ]
+        },
+        {
+          "heading": "Checklist",
+          "bullets": [
+            "Manifest is the approved one",
+            "Signal source and execution venue are understood",
+            "Logs update as expected",
+            "State stays consistent when flat and when in position",
+            "The operator knows where to inspect the current bot state"
+          ]
+        },
+        {
+          "heading": "Student Checkpoint",
+          "bullets": [
+            "Explain the difference between local paper trading and exchange testnet execution",
+            "Explain why paper trading can fail even when the backtest looked clean",
+            "Explain why operational timing matters for bar-based systems"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 8 - VPS Deployment",
+      "sections": [
+        {
+          "heading": "Why A VPS Matters",
+          "paragraphs": [
+            "A live or paper-trading bot should not depend on a laptop staying awake. A VPS turns the bot into an always-on service instead of a local experiment.",
+            "Students should understand that hosting is part of deployment risk management."
+          ]
+        },
+        {
+          "heading": "What A Good Bot Host Needs",
+          "bullets": [
+            "A stable operating system and enough resources for the workload",
+            "Secure SSH access and secret handling",
+            "A clear deployment directory and virtual environment",
+            "A scheduler or service manager such as systemd"
+          ]
+        },
+        {
+          "heading": "Operational Basics",
+          "numbered": [
+            "Clone the repo and pin dependencies.",
+            "Install secrets in local env files outside version control.",
+            "Run a manual cycle first before enabling the timer.",
+            "Use logs and status commands to confirm the service is healthy."
+          ]
+        },
+        {
+          "heading": "Deployment Checklist",
+          "bullets": [
+            "SSH access works cleanly",
+            "Environment file is installed safely",
+            "Service or timer is enabled",
+            "Status command reflects the expected bot state",
+            "The operator knows how to restart and pause the service"
+          ]
+        },
+        {
+          "heading": "What Students Must Learn Here",
+          "bullets": [
+            "Deployment is not finished when the code runs once",
+            "A service must be restartable, observable, and recoverable",
+            "Server operations should be documented with aliases, SOPs, and health checks"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 9 - Live Execution And Risk Controls",
+      "sections": [
+        {
+          "heading": "Live Trading Changes The Standard",
+          "paragraphs": [
+            "Once real money is involved, the standard shifts from experimentation to controlled risk. A live bot is an operational and capital-risk system, not just a research result.",
+            "Students should learn that live rollout is staged: shadow, paper, tiny capital, then only gradual scaling."
+          ]
+        },
+        {
+          "heading": "Core Risk Controls",
+          "bullets": [
+            "Position sizing limits",
+            "Maximum drawdown tolerance",
+            "Kill switches and manual disable paths",
+            "Venue-specific execution safeguards",
+            "Clear separation between approved and research-only strategies"
+          ]
+        },
+        {
+          "heading": "What Must Be True Before Go-Live",
+          "numbered": [
+            "The strategy cleared the promotion gate.",
+            "Paper trading matched expectations closely enough.",
+            "The deployment host is stable and observable.",
+            "The operator knows how to pause, inspect, and recover the system."
+          ]
+        },
+        {
+          "heading": "Live Readiness Checklist",
+          "bullets": [
+            "The operator can explain exactly why the strategy is approved",
+            "The venue and runtime data source are intentionally chosen",
+            "There is a small-capital rollout plan",
+            "There is a documented fallback if the bot or market behaves unexpectedly"
+          ]
+        },
+        {
+          "heading": "Plain-English Lesson",
+          "paragraphs": [
+            "A bot should not go live because it feels ready. It should go live because the evidence says it is ready and the operating process says it is controlled.",
+            "Restraint is part of professional trading."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 10 - Monitoring Iteration And Scaling",
+      "sections": [
+        {
+          "heading": "The Bot Is Never Finished",
+          "paragraphs": [
+            "Deployment is not the end of the project. It is the start of a new phase where the job becomes observation, comparison, and disciplined iteration.",
+            "Students should learn how to improve a system without constantly destabilizing it."
+          ]
+        },
+        {
+          "heading": "What To Monitor",
+          "bullets": [
+            "Current position and account state",
+            "Recent signals and order outcomes",
+            "Drift between expected and realized behavior",
+            "Recent-window strategy health",
+            "Operational uptime and service reliability"
+          ]
+        },
+        {
+          "heading": "How To Iterate Safely",
+          "numbered": [
+            "Keep the current approved strategy stable while research continues separately.",
+            "Version important changes and checkpoint results.",
+            "Use paper or shadow validation before replacing a live candidate.",
+            "Prefer separate bots for separate edges instead of forcing one template across every market."
+          ]
+        },
+        {
+          "heading": "Monitoring Checklist",
+          "bullets": [
+            "Know the current approved candidate",
+            "Know where the bot is running",
+            "Know how to check logs and state quickly",
+            "Know whether paper or live behavior is drifting from the research expectation"
+          ]
+        },
+        {
+          "heading": "Scaling Lesson",
+          "paragraphs": [
+            "If multiple assets show valid but different behavior, the right answer is often multiple specialized bots rather than one generic bot trying to do everything.",
+            "Students should understand that operational clarity often beats theoretical elegance."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Instructor Delivery Guide",
+      "sections": [
+        {
+          "heading": "How To Teach From This Workspace",
+          "paragraphs": [
+            "Teach from the module sequence, not from the raw technical reference pages. The reference pages exist to deepen the lesson, not to replace the lesson.",
+            "The teaching rhythm should be concept first, example second, implementation third, and student checkpoint fourth."
+          ]
+        },
+        {
+          "heading": "Recommended Delivery Flow",
+          "numbered": [
+            "Open the relevant module page and teach the plain-English concept.",
+            "Use one reference page only when students need a deeper technical explanation.",
+            "Point students to the matching lab or project template section.",
+            "End with one checkpoint or assignment that forces explanation, not memorization."
+          ]
+        },
+        {
+          "heading": "What To Avoid",
+          "bullets": [
+            "Do not start from the deepest technical page",
+            "Do not teach live trading before students understand validation discipline",
+            "Do not let one good backtest row become the whole lesson"
+          ]
+        },
+        {
+          "heading": "Instructor Rule",
+          "paragraphs": [
+            "The main goal is not to make students feel smart. The main goal is to make them think clearly enough to avoid self-deception."
+          ]
+        }
+      ]
+    }
+  ]
+}
