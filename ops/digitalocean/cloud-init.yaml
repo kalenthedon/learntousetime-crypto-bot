@@ -1,0 +1,33 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+packages:
+  - git
+  - python3
+  - python3-venv
+
+users:
+  - default
+
+write_files:
+  - path: /etc/motd
+    permissions: "0644"
+    content: |
+      KalenTheDon Hyperliquid Testnet Host
+      Repo: /opt/KalenTheDon
+      Service: ktd-hyperliquid-testnet.timer
+
+runcmd:
+  - mkdir -p /opt
+  - test -d /opt/KalenTheDon/.git || git clone https://github.com/kalenthedon/KalenTheDon.git /opt/KalenTheDon
+  - chown -R root:root /opt/KalenTheDon
+  - python3 -m venv /opt/KalenTheDon/.venv
+  - /opt/KalenTheDon/.venv/bin/pip install --upgrade pip
+  - /opt/KalenTheDon/.venv/bin/pip install -r /opt/KalenTheDon/requirements.txt
+  - mkdir -p /etc/ktd
+  - cp /opt/KalenTheDon/deployment/hyperliquid_testnet.env.example /etc/ktd/hyperliquid-testnet.env.example
+  - cp /opt/KalenTheDon/ops/systemd/ktd-hyperliquid-testnet.service /etc/systemd/system/
+  - cp /opt/KalenTheDon/ops/systemd/ktd-hyperliquid-testnet.timer /etc/systemd/system/
+  - systemctl daemon-reload
+
+final_message: "KalenTheDon DigitalOcean bootstrap complete. Add /etc/ktd/hyperliquid-testnet.env and enable ktd-hyperliquid-testnet.timer."

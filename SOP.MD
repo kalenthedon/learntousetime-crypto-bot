@@ -332,6 +332,9 @@ Server-ready files now exist:
 - service: [ktd-hyperliquid-testnet.service](/Users/kalenthedon/KalenTheDon/ops/systemd/ktd-hyperliquid-testnet.service)
 - timer: [ktd-hyperliquid-testnet.timer](/Users/kalenthedon/KalenTheDon/ops/systemd/ktd-hyperliquid-testnet.timer)
 - guide: [README.md](/Users/kalenthedon/KalenTheDon/ops/vps/README.md)
+- DigitalOcean guide: [README.md](/Users/kalenthedon/KalenTheDon/ops/digitalocean/README.md)
+- DigitalOcean cloud-init: [cloud-init.yaml](/Users/kalenthedon/KalenTheDon/ops/digitalocean/cloud-init.yaml)
+- DigitalOcean post-create helper: [post_create_setup.sh](/Users/kalenthedon/KalenTheDon/ops/digitalocean/post_create_setup.sh)
 
 The intended next hosting model is:
 - keep research local
