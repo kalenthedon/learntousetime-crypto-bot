@@ -79,13 +79,18 @@ Current state:
 - the repo now contains an options research bootstrap only
 
 Starter files:
+- env template: [alpaca_options.env.example](/Users/kalenthedon/KalenTheDon/deployment/alpaca_options.env.example)
+- [alpaca_options.py](/Users/kalenthedon/KalenTheDon/src/data/alpaca_options.py)
 - [contracts.py](/Users/kalenthedon/KalenTheDon/src/options/contracts.py)
 - [features.py](/Users/kalenthedon/KalenTheDon/src/options/features.py)
 - [labels.py](/Users/kalenthedon/KalenTheDon/src/options/labels.py)
+- [capture_alpaca_option_chain.py](/Users/kalenthedon/KalenTheDon/src/options/capture_alpaca_option_chain.py)
+- [universe.py](/Users/kalenthedon/KalenTheDon/src/options/universe.py)
 - [run_options_research.py](/Users/kalenthedon/KalenTheDon/src/backtests/run_options_research.py)
 - [options_bot_plan.md](/Users/kalenthedon/KalenTheDon/ops/options/options_bot_plan.md)
 
 What this branch does now:
+- captures a live filtered option chain from Alpaca
 - validates a flat option-chain snapshot dataset
 - builds option-specific features
 - builds a first-pass premium-return label
@@ -93,10 +98,21 @@ What this branch does now:
 - writes a summary JSON to `experiments/options_research_summary.json`
 
 What it does not do yet:
-- fetch option-chain data from a broker
 - model assignment / exercise
 - place paper or live option orders
 - run a full options PnL backtest with strike/expiry roll logic
+
+Chosen first path:
+- underlying: `SPY`
+- structure: `single-leg long puts`
+- contract window: roughly `7-21 DTE`
+- liquidity bias: moderate-delta puts with tighter spreads and meaningful open interest
+
+Reason:
+- `SPY` has the cleanest retail options liquidity
+- ETF options avoid single-stock earnings noise as the first build
+- long puts keep max loss capped at premium paid
+- this aligns with the downside-prediction DNA already proven in the crypto branch
 
 ## Commands You Will Actually Use
 
@@ -114,6 +130,8 @@ Open a new VS Code terminal, then use:
   - run the full backtest / promotion pipeline
 - `ktd-options-research`
   - run the starter options ML research pipeline on a chain-snapshot CSV
+- `ktd-options-capture`
+  - capture the current filtered Alpaca option chain for the SPY long-put branch
 - `ktd-portability`
   - run the saved cross-market portability script
 - `ktd-signal`
