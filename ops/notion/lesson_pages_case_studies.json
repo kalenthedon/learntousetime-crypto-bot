@@ -1,0 +1,158 @@
+{
+  "pages": [
+    {
+      "title": "Case Study - ETH Short Bot",
+      "sections": [
+        {
+          "heading": "Why This Case Study Matters",
+          "paragraphs": [
+            "Students often understand the theory faster when they see one real strategy move through the full research pipeline. This case study gives them a concrete anchor.",
+            "The point is not to make them copy one bot exactly. The point is to show how a real idea survived iteration, failed some gates, passed others, and eventually earned paper-trading status."
+          ]
+        },
+        {
+          "heading": "Project Summary",
+          "bullets": [
+            "Market: ETH",
+            "Research source: Binance Futures 1h",
+            "Execution venue used operationally: Hyperliquid testnet",
+            "Strategy type: short-term shorting under filtered conditions",
+            "Operational status: paper-trade / exchange-testnet path built before live money"
+          ]
+        },
+        {
+          "heading": "Plain-English Strategy",
+          "paragraphs": [
+            "The strategy looks for moments when downside probability is elevated, but it only wants to act when the broader context is acceptable. In practice that meant filtering by regime, relative price location, and volatility behavior.",
+            "This is a good teaching example because it shows that a model prediction is never enough on its own. The final result depended heavily on execution policy and gating logic."
+          ]
+        },
+        {
+          "heading": "What The Research Actually Taught",
+          "bullets": [
+            "Signal quality improved only after disciplined label and execution-policy changes",
+            "A candidate could look strong in aggregate and still fail temporal stability",
+            "Trade count thresholds needed to be normalized to the actual test span instead of set arbitrarily",
+            "Venue-native runtime behavior mattered even when the deeper research used a different venue for historical data"
+          ]
+        },
+        {
+          "heading": "Why This Is A Good Student Example",
+          "bullets": [
+            "It shows multiple failed branches before the better branch",
+            "It demonstrates why promotion gates exist",
+            "It shows the difference between a viable paper candidate and a strategy that is truly ready for real money"
+          ]
+        },
+        {
+          "heading": "Use This Case Study With",
+          "bullets": [
+            "Module 4 - Labels Features And Models",
+            "Module 5 - Backtesting And Evaluation",
+            "Module 6 - Robustness And Promotion Gates",
+            "Module 7 - Paper Trading"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Case Study - Hyperliquid Testnet Deployment",
+      "sections": [
+        {
+          "heading": "What This Case Study Covers",
+          "paragraphs": [
+            "This page walks through the move from local research and local paper trading into exchange testnet execution on Hyperliquid, followed by VPS hosting and dashboard monitoring.",
+            "It is useful because students can see where research ends and operations begin."
+          ]
+        },
+        {
+          "heading": "Key Operational Decisions",
+          "bullets": [
+            "Use Hyperliquid as the execution venue",
+            "Use Hyperliquid runtime bars for current signal generation once exchange-native execution mattered",
+            "Keep Binance as the deeper historical research source where long history was available",
+            "Move execution to a VPS so the bot no longer depends on a laptop staying awake"
+          ]
+        },
+        {
+          "heading": "Important Lessons",
+          "bullets": [
+            "The funded account address and the signer wallet are not always the same thing",
+            "Unified account behavior can make flat balances look misleading if the status path only reads perp margin",
+            "A dashboard is only useful if it reflects the real exchange state correctly",
+            "The first working execution path is not the end. It still needs state checks, logs, scheduling, and recoverability"
+          ]
+        },
+        {
+          "heading": "Why Students Should Care",
+          "paragraphs": [
+            "A lot of beginners think deployment is just 'put the script on a server'. This case study shows the opposite: exchange integration, status visibility, env handling, and runtime data choices all matter.",
+            "That is why Module 8 and Module 9 exist as operational subjects, not just technical afterthoughts."
+          ]
+        },
+        {
+          "heading": "Use This Case Study With",
+          "bullets": [
+            "Module 7 - Paper Trading",
+            "Module 8 - VPS Deployment",
+            "Module 9 - Live Execution And Risk Controls",
+            "Playbooks"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Academy Delivery Blueprint",
+      "sections": [
+        {
+          "heading": "Recommended Delivery Model For Learn To Use Time Academy",
+          "paragraphs": [
+            "The cleanest setup is not 'video or Notion'. It is a hybrid. Short videos should handle motivation, framing, emphasis, and walkthrough energy. Notion should hold the durable structure, checklists, templates, and technical detail.",
+            "That way the academy feels guided on video, but students still have a written operating system they can return to while building."
+          ]
+        },
+        {
+          "heading": "Best Use Of Video",
+          "bullets": [
+            "Introduce the goal of the module",
+            "Explain the main idea in plain language",
+            "Walk through one concrete example or chart",
+            "Show how a student should think, not just what button to click"
+          ]
+        },
+        {
+          "heading": "Best Use Of Notion",
+          "bullets": [
+            "House the full lesson text",
+            "Store checklists, SOPs, and templates",
+            "Hold case studies and reference pages",
+            "Give students a place to duplicate project structure and document progress"
+          ]
+        },
+        {
+          "heading": "Practical Recommendation",
+          "numbered": [
+            "Use the academy platform to host short lesson videos and navigation.",
+            "Link each lesson video to the matching Notion page for the detailed notes and exercises.",
+            "Give students direct access to the Notion workspace as the companion handbook and build environment.",
+            "Use live or recorded walkthroughs to show how to move through the workspace rather than trying to duplicate every written detail in video."
+          ]
+        },
+        {
+          "heading": "What To Avoid",
+          "bullets": [
+            "Do not make the videos repeat every line of the Notion pages",
+            "Do not keep critical checklists only in video form",
+            "Do not let the academy site and Notion diverge in structure"
+          ]
+        },
+        {
+          "heading": "Plain-English Recommendation",
+          "paragraphs": [
+            "If you want the fastest and most credible student experience, use the academy site as the guided front door and Notion as the operating manual. Videos create momentum. Notion creates retention and action."
+          ]
+        }
+      ]
+    }
+  ]
+}

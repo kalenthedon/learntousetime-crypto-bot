@@ -217,6 +217,7 @@ Files:
 - labs deep-dive pages: [lesson_pages_labs_deepdive.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_labs_deepdive.json)
 - common mistakes pages: [lesson_page_common_mistakes.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_page_common_mistakes.json)
 - visual summary pages: [lesson_pages_visual_summaries.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_visual_summaries.json)
+- case study pages: [lesson_pages_case_studies.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_case_studies.json)
 - sync script: [notion_sync.py](/Users/kalenthedon/KalenTheDon/src/ops/notion_sync.py)
 
 Setup flow:

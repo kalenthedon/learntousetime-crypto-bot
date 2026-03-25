@@ -116,6 +116,39 @@
         "Backtest quality",
         "Robustness and paper-trading checks"
       ]
+    },
+    {
+      "title": "Case Study - ETH Short Bot",
+      "emoji": "🧪",
+      "summary": "A real project walkthrough showing how one strategy moved from research to paper-trading readiness.",
+      "sections": [
+        "Market and hypothesis",
+        "Research path",
+        "Promotion gate decisions",
+        "Paper-trading and VPS execution"
+      ]
+    },
+    {
+      "title": "Case Study - Hyperliquid Testnet Deployment",
+      "emoji": "🛰️",
+      "summary": "A concrete walkthrough of moving a strategy from local research into venue-native testnet execution and VPS hosting.",
+      "sections": [
+        "Environment setup",
+        "Exchange integration",
+        "Runtime data source decisions",
+        "Operational lessons"
+      ]
+    },
+    {
+      "title": "Academy Delivery Blueprint",
+      "emoji": "🎥",
+      "summary": "A teaching-side page for deciding how Learn To Use Time Academy should use short videos, Notion access, and guided walkthroughs together.",
+      "sections": [
+        "Recommended delivery model",
+        "When to use video",
+        "When Notion should carry the lesson",
+        "How to combine both without redundancy"
+      ]
     }
   ]
 }
