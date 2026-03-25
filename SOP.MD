@@ -138,6 +138,10 @@ Open a new VS Code terminal, then use:
   - preview creation of the clean Course Map page in Notion
 - `ktd-notion-course-map`
   - create the clean Course Map page that maps old pages into the new module structure
+- `ktd-notion-lessons-dry`
+  - preview rewriting selected lesson pages with saved student-ready content
+- `ktd-notion-lessons`
+  - replace selected lesson scaffolds with richer student-ready lesson content
 
 ## Restarting VS Code
 
@@ -194,6 +198,7 @@ Files:
 - env template: [notion.env.example](/Users/kalenthedon/KalenTheDon/deployment/notion.env.example)
 - course structure: [course_structure.json](/Users/kalenthedon/KalenTheDon/ops/notion/course_structure.json)
 - course map: [course_map.json](/Users/kalenthedon/KalenTheDon/ops/notion/course_map.json)
+- lesson pages: [lesson_pages_foundations.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_foundations.json)
 - sync script: [notion_sync.py](/Users/kalenthedon/KalenTheDon/src/ops/notion_sync.py)
 
 Setup flow:
@@ -206,6 +211,7 @@ Setup flow:
 7. Run `ktd-notion-bootstrap-dry`.
 8. Run `ktd-notion-bootstrap` once the preview looks correct.
 9. Run `ktd-notion-course-map` to create the clean top-level course map page.
+10. Run `ktd-notion-lessons` to hydrate the first teaching pages from the saved lesson spec.
 
 Behavior:
 - the bootstrap command creates only missing child pages under the chosen parent page

@@ -1,0 +1,193 @@
+{
+  "pages": [
+    {
+      "title": "Start Here",
+      "sections": [
+        {
+          "heading": "Welcome",
+          "paragraphs": [
+            "Learn To Use Time is a practical algorithmic trading curriculum built around one standard: a strategy is not real until it survives validation, paper trading, and operational deployment.",
+            "Students are not here to memorize buzzwords. They are here to learn how to build, test, deploy, and monitor trading systems that can survive the jump from a chart idea to an actual bot."
+          ]
+        },
+        {
+          "heading": "What Students Will Build",
+          "bullets": [
+            "A research workflow for turning a market idea into a testable strategy",
+            "A backtest process that rejects weak or overfit systems",
+            "A paper-trading workflow that checks real operational behavior",
+            "A VPS-hosted bot process with monitoring and risk controls"
+          ]
+        },
+        {
+          "heading": "How To Use This Program",
+          "numbered": [
+            "Read the module lesson first so the concept is clear in plain English.",
+            "Complete the matching lab so the lesson becomes operational skill.",
+            "Use the Playbooks pages when you need an SOP, checklist, or recovery procedure.",
+            "Keep personal notes and experiments separate from the main curriculum so the teaching path stays clean."
+          ]
+        },
+        {
+          "heading": "Required Tools And Accounts",
+          "bullets": [
+            "A code editor and local Python environment",
+            "Git for version control",
+            "A market-data source and one target execution venue",
+            "A Notion workspace for notes, logs, and curriculum",
+            "A VPS provider for always-on execution later in the program"
+          ]
+        },
+        {
+          "heading": "What Students Should Understand Before Moving On",
+          "bullets": [
+            "A strategy is not the same thing as a bot",
+            "Prediction quality alone is not enough; execution quality matters too",
+            "Most systems fail because validation and operations are treated as afterthoughts",
+            "The goal is not to trade often. The goal is to trade valid edge under control"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 1 - Algo Trading Foundations",
+      "sections": [
+        {
+          "heading": "Core Idea",
+          "paragraphs": [
+            "An algorithmic trading system is a decision process with rules, data, execution logic, and operating discipline. It is not just an indicator, a model, or a script that places orders.",
+            "Students should leave this lesson understanding that profitable trading systems are built in layers: idea, data, modeling, execution, validation, deployment, and monitoring."
+          ]
+        },
+        {
+          "heading": "The Three Layers Students Must Separate",
+          "bullets": [
+            "Research layer: where ideas are tested and rejected",
+            "Execution layer: where approved rules become orders",
+            "Operations layer: where uptime, logging, and safety are managed"
+          ]
+        },
+        {
+          "heading": "Why Most Beginner Systems Fail",
+          "bullets": [
+            "They confuse prediction with profitability",
+            "They ignore fees, slippage, and market regime changes",
+            "They optimize to one historical period and call it robustness",
+            "They start live execution before proving operational reliability"
+          ]
+        },
+        {
+          "heading": "Plain-English Definitions",
+          "bullets": [
+            "Edge: a repeatable tendency that still survives realistic trading costs",
+            "Drawdown: how painful the losses become before the system recovers",
+            "Robustness: whether the system still works when the environment changes",
+            "Promotion gate: the set of rules a strategy must clear before it deserves to go live"
+          ]
+        },
+        {
+          "heading": "Student Checkpoint",
+          "numbered": [
+            "Explain the difference between a model, a strategy, and a bot.",
+            "Explain why a high hit rate can still lose money.",
+            "Explain why a good backtest is only the beginning."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 2 - Choose A Market And Hypothesis",
+      "sections": [
+        {
+          "heading": "Start With A Tradeable Market",
+          "paragraphs": [
+            "Students should not start with the most exciting chart. They should start with a market that has enough liquidity, enough historical depth, and a venue they can realistically execute on later.",
+            "A strong first market is one where data quality, fee assumptions, and execution venue are clear enough to test honestly."
+          ]
+        },
+        {
+          "heading": "What Makes A Market Worth Testing",
+          "bullets": [
+            "Enough history to evaluate multiple market conditions",
+            "A realistic route to paper and live execution",
+            "Trading costs that do not instantly destroy the idea",
+            "Behavior that can be described with a testable hypothesis"
+          ]
+        },
+        {
+          "heading": "How To Write A Hypothesis",
+          "paragraphs": [
+            "A usable hypothesis is specific, falsifiable, and linked to a market behavior. It should describe when the edge appears, why it might exist, and what would disprove it.",
+            "Bad example: ETH usually goes up after red candles. Better example: on the 1h timeframe, short-term downside continuation after overextended sideways conditions may be predictable enough to short for a limited holding window."
+          ]
+        },
+        {
+          "heading": "Questions Every Student Must Answer",
+          "numbered": [
+            "What market am I testing and why this one?",
+            "What timeframe am I testing and why does that timeframe make sense?",
+            "What behavior do I believe exists?",
+            "What result would prove the idea is not worth continuing?"
+          ]
+        },
+        {
+          "heading": "Common Mistakes",
+          "bullets": [
+            "Picking a market because it is popular instead of because it is testable",
+            "Changing the hypothesis after seeing the result",
+            "Trying to trade every asset with one template too early",
+            "Ignoring the eventual execution venue when designing the research path"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 3 - Data Collection And Cleaning",
+      "sections": [
+        {
+          "heading": "Data Quality Decides Strategy Quality",
+          "paragraphs": [
+            "Bad data does not merely weaken a strategy. It can create an edge that never existed or hide a real one under noise. Students need to understand that a clean dataset is part of the strategy itself.",
+            "The goal is not to download the most data. The goal is to build the right dataset for the exact market, timeframe, and execution path being tested."
+          ]
+        },
+        {
+          "heading": "Key Data Questions",
+          "bullets": [
+            "Which venue provides the research history?",
+            "Which venue provides the runtime execution data?",
+            "How much lookback is needed to test multiple conditions?",
+            "What is the bar interval and when is a bar considered closed?"
+          ]
+        },
+        {
+          "heading": "What Students Must Watch For",
+          "bullets": [
+            "Missing candles",
+            "Duplicate rows",
+            "Timezone confusion",
+            "Venue mismatch between research and execution",
+            "Using an in-progress candle as if it were final"
+          ]
+        },
+        {
+          "heading": "Cleaning Principles",
+          "numbered": [
+            "Keep the raw source separate from derived research files.",
+            "Make the timeframe explicit in filenames and notes.",
+            "Use only fully closed bars for backtests and live decisions unless the system is explicitly intrabar.",
+            "Document history limitations, because API limits directly affect what can be validated."
+          ]
+        },
+        {
+          "heading": "Student Checkpoint",
+          "bullets": [
+            "Explain why two venues can produce slightly different signals on the same nominal timeframe",
+            "Explain why historical limits matter for strategy confidence",
+            "Explain why reproducible local data handling is part of a serious workflow"
+          ]
+        }
+      ]
+    }
+  ]
+}

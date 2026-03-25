@@ -20,6 +20,7 @@ NOTION_API_VERSION_ENV = "NOTION_API_VERSION"
 DEFAULT_NOTION_API_VERSION = "2026-03-11"
 DEFAULT_STRUCTURE_PATH = Path("ops/notion/course_structure.json")
 DEFAULT_COURSE_MAP_PATH = Path("ops/notion/course_map.json")
+DEFAULT_LESSON_PAGES_PATH = Path("ops/notion/lesson_pages_foundations.json")
 
 
 def load_local_env_file(path: Path = NOTION_ENV_PATH) -> None:
@@ -111,6 +112,12 @@ class NotionClient:
             payload["icon"] = {"type": "emoji", "emoji": emoji}
         return self._request("POST", "/pages", payload)
 
+    def update_page(self, page_id: str, payload: dict) -> dict:
+        return self._request("PATCH", f"/pages/{normalize_notion_id(page_id)}", payload)
+
+    def append_block_children(self, block_id: str, children: list[dict]) -> dict:
+        return self._request("PATCH", f"/blocks/{normalize_notion_id(block_id)}/children", {"children": children})
+
 
 def build_heading_block(text: str, level: int = 2) -> dict:
     block_type = f"heading_{level}"
@@ -201,6 +208,21 @@ def build_course_map_children(course_map: dict) -> list[dict]:
     blocks.extend(build_bullet_block(item) for item in course_map.get("keep_standalone", []))
     blocks.append(build_heading_block("Recommended Build Order", level=2))
     blocks.extend(build_numbered_block(item) for item in course_map.get("next_build_order", []))
+    return blocks
+
+
+def build_section_blocks(section: dict) -> list[dict]:
+    blocks = [build_heading_block(section["heading"], level=2)]
+    blocks.extend(build_paragraph_block(text) for text in section.get("paragraphs", []))
+    blocks.extend(build_bullet_block(text) for text in section.get("bullets", []))
+    blocks.extend(build_numbered_block(text) for text in section.get("numbered", []))
+    return blocks
+
+
+def build_lesson_page_children(page_spec: dict) -> list[dict]:
+    blocks: list[dict] = []
+    for section in page_spec.get("sections", []):
+        blocks.extend(build_section_blocks(section))
     return blocks
 
 
@@ -313,6 +335,47 @@ def create_course_map(course_map_path: Path, dry_run: bool = False) -> dict:
     }
 
 
+def replace_page_children(client: NotionClient, page_id: str, new_children: list[dict]) -> dict:
+    existing_children = client.list_block_children(page_id)
+    client.update_page(page_id, {"erase_content": True})
+    appended = 0
+    for idx in range(0, len(new_children), 100):
+        chunk = new_children[idx : idx + 100]
+        client.append_block_children(page_id, chunk)
+        appended += len(chunk)
+    return {"erased_count": len(existing_children), "appended_count": appended}
+
+
+def hydrate_lesson_pages(lesson_pages_path: Path, dry_run: bool = False) -> dict:
+    config = notion_config()
+    client = NotionClient(token=config["token"], api_version=config["api_version"])
+    parent = client.retrieve_page(config["parent_page_id"])
+    existing = existing_child_pages(client, config["parent_page_id"])
+    payload = load_structure(lesson_pages_path)
+    updated: list[dict] = []
+    missing: list[str] = []
+    for page_spec in payload.get("pages", []):
+        title = str(page_spec["title"]).strip()
+        page_id = existing.get(title)
+        if not page_id:
+            missing.append(title)
+            continue
+        new_children = build_lesson_page_children(page_spec)
+        if dry_run:
+            updated.append({"title": title, "page_id": page_id, "block_count": len(new_children), "dry_run": True})
+            continue
+        result = replace_page_children(client, page_id, new_children)
+        updated.append({"title": title, "page_id": page_id, **result})
+    return {
+        "ok": True,
+        "dry_run": dry_run,
+        "parent_page_id": config["parent_page_id"],
+        "parent_page_title": page_title_from_page(parent),
+        "updated_pages": updated,
+        "missing_pages": missing,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Connect and bootstrap Notion pages for Learn To Use Time.")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -327,6 +390,12 @@ def main() -> None:
     course_map_parser.add_argument("--dry-run", action="store_true")
     course_map_parser.add_argument("--course-map-path", default=str(DEFAULT_COURSE_MAP_PATH))
 
+    lesson_pages_parser = subparsers.add_parser(
+        "lesson-pages", help="Replace selected lesson pages with saved student-ready content."
+    )
+    lesson_pages_parser.add_argument("--dry-run", action="store_true")
+    lesson_pages_parser.add_argument("--lesson-pages-path", default=str(DEFAULT_LESSON_PAGES_PATH))
+
     args = parser.parse_args()
 
     if args.command == "check":
@@ -335,6 +404,8 @@ def main() -> None:
         result = bootstrap_structure(Path(args.structure_path), dry_run=bool(args.dry_run))
     elif args.command == "course-map":
         result = create_course_map(Path(args.course_map_path), dry_run=bool(args.dry_run))
+    elif args.command == "lesson-pages":
+        result = hydrate_lesson_pages(Path(args.lesson_pages_path), dry_run=bool(args.dry_run))
     else:
         raise RuntimeError(f"Unsupported command: {args.command}")
     print(json.dumps(result, indent=2, sort_keys=True, default=str))
