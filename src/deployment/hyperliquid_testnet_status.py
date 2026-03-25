@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+from json import JSONDecodeError
 from pathlib import Path
 import sys
 
@@ -62,9 +63,39 @@ def build_status() -> dict:
     }
 
 
+def _parse_order_response(row: dict) -> dict:
+    payload = (row or {}).get("response_json")
+    if not payload:
+        return {}
+    try:
+        return json.loads(payload)
+    except JSONDecodeError:
+        return {}
+
+
+def _extract_order_errors(order_payload: dict) -> list[str]:
+    if not isinstance(order_payload, dict):
+        return []
+    root = (order_payload.get("response") or {}).get("response") or {}
+    data = root.get("data") or {}
+    statuses = list(data.get("statuses") or [])
+    errors = []
+    for status in statuses:
+        error = status.get("error")
+        if error:
+            errors.append(str(error))
+    attempts = list(order_payload.get("attempts") or [])
+    for attempt in attempts:
+        for error in attempt.get("errors") or []:
+            errors.append(str(error))
+    return errors
+
+
 def render_report(status: dict) -> str:
     latest_signal = status.get("latest_signal_row") or {}
     latest_order = status.get("latest_order_row") or {}
+    latest_order_payload = _parse_order_response(latest_order)
+    latest_order_errors = _extract_order_errors(latest_order_payload)
     lines = [
         "Hyperliquid Testnet Report",
         (
@@ -102,8 +133,11 @@ def render_report(status: dict) -> str:
             f" | signal_action={latest_order.get('signal_action') or 'n/a'}"
             f" | exchange_action={latest_order.get('exchange_action') or 'n/a'}"
             f" | size_after={latest_order.get('position_size_after') or 'n/a'}"
+            f" | attempts={latest_order.get('attempt_count') or '1'}"
         ),
     ]
+    if latest_order_errors:
+        lines.append(f"Latest Order Errors: {' | '.join(latest_order_errors)}")
     return "\n".join(lines)
 
 

@@ -112,6 +112,8 @@ Open a new VS Code terminal, then use:
   - readable Hyperliquid testnet status report
 - `ktd-hl-testnet-check-json`
   - machine-readable Hyperliquid testnet status
+- `ktd-hl-testnet-readiness`
+  - go-live readiness summary based on Hyperliquid testnet logs
 - `ktd-do-ssh`
   - SSH into the DigitalOcean Droplet
 - `ktd-do-timer`
@@ -122,6 +124,8 @@ Open a new VS Code terminal, then use:
   - show the VPS Hyperliquid bot status
 - `ktd-do-hl-once`
   - force one immediate VPS Hyperliquid cycle
+- `ktd-do-hl-readiness`
+  - show the VPS Hyperliquid go-live readiness summary
 - `ktd-do-dashboard`
   - open the VPS dashboard in a browser
 - `ktd-do-dashboard-status`
@@ -189,6 +193,7 @@ Hyperliquid testnet execution is implemented in:
 - [hyperliquid_testnet_runner.py](/Users/kalenthedon/KalenTheDon/src/deployment/hyperliquid_testnet_runner.py)
 - [hyperliquid_testnet_daemon.py](/Users/kalenthedon/KalenTheDon/src/deployment/hyperliquid_testnet_daemon.py)
 - [hyperliquid_testnet_status.py](/Users/kalenthedon/KalenTheDon/src/deployment/hyperliquid_testnet_status.py)
+- [hyperliquid_testnet_readiness.py](/Users/kalenthedon/KalenTheDon/src/deployment/hyperliquid_testnet_readiness.py)
 
 Hyperliquid testnet files:
 - env template: [hyperliquid_testnet.env.example](/Users/kalenthedon/KalenTheDon/deployment/hyperliquid_testnet.env.example)
@@ -199,6 +204,43 @@ Hyperliquid testnet files:
 Unified-account note:
 - when the Hyperliquid account is flat, perp margin can read as `0` even though unified spot USDC still exists
 - the Hyperliquid status command and web dashboard therefore show both perp account value and spot USDC, plus which source is currently driving the displayed account value
+
+Execution note:
+- Hyperliquid testnet entries now retry with a slippage ladder of `10,20,50,100 bps`
+- this is to avoid false paper failures where the signal is valid but the first market-open attempt does not cross the resting book
+- treat frequent retries or order rejects as an execution warning, not as proof that the strategy edge is broken
+
+## What We Need Before Live Capital
+
+This bot is low-frequency. The approved ETH branch only does about `20.8` trades per year in research, so paper trading will accumulate evidence slowly.
+
+Minimum standard before tiny live capital:
+- at least `30` calendar days of clean Hyperliquid paper execution
+- at least `3` actionable signals on Hyperliquid
+- at least `3` exchange order attempts
+- no unresolved auth / scheduling / data-source / state-sync issues
+- order fill rate at least `90%`
+- no recurring rejected-order pattern
+- paper behavior should broadly match the approved logic:
+  - mostly sideways-regime entries
+  - no obvious drift in signal frequency
+  - no repeated disagreement between local signal state and exchange position state
+
+Better standard before meaningful live capital:
+- `90+` calendar days on Hyperliquid
+- roughly `8-10` completed trades or more
+- execution logs remain stable through multiple entries and exits
+- realized paper fills still look acceptable after fees and realistic slippage
+- no major drift versus the approved research profile
+
+Use:
+- `ktd-hl-testnet-readiness`
+- `ktd-do-hl-readiness`
+
+Interpretation:
+- if the strategy is profitable in backtests but paper execution keeps failing to fill or syncing incorrectly, do **not** go live
+- if execution is clean but the live signal mix looks materially different from the research profile, keep paper trading longer
+- the purpose of this stage is to validate operational reality, not to re-prove the entire strategy from scratch
 
 ## Notion Setup
 

@@ -16,7 +16,7 @@ from src.deployment.hyperliquid_testnet import (
     fetch_account_snapshot,
     fetch_position_snapshot,
     make_testnet_exchange,
-    submit_short_entry,
+    submit_short_entry_with_retries,
     submit_short_exit,
 )
 from src.deployment.live_strategy_manifest import load_live_strategy_manifest
@@ -41,6 +41,7 @@ def append_order_log(row: dict, path: str = HL_TESTNET_ORDER_LOG_PATH) -> None:
         "requested_notional_usd",
         "requested_size",
         "slippage_bps",
+        "attempt_count",
         "position_size_before",
         "position_size_after",
         "entry_price_after",
@@ -93,6 +94,7 @@ def run_hyperliquid_testnet_cycle(
     order_log_path: str = HL_TESTNET_ORDER_LOG_PATH,
     position_notional_usd: float = 10_000.0,
     slippage_bps: float = 10.0,
+    retry_slippage_bps: str = "10,20,50,100",
     lookback_bars: int = 400,
     settle_wait_seconds: float = 2.0,
 ) -> dict:
@@ -117,15 +119,18 @@ def run_hyperliquid_testnet_cycle(
 
     exchange_action = "none"
     order_response = None
+    slippage_ladder = [float(x.strip()) for x in retry_slippage_bps.split(",") if x.strip()]
+    if not slippage_ladder:
+        slippage_ladder = [float(slippage_bps)]
     if result.get("status") == "ok" and bool(manifest.get("trade_enabled", False)):
         if result["action"] == "enter_short" and not position_before["in_short_position"]:
             exchange_action = "submit_enter_short"
-            order_response = submit_short_entry(
+            order_response = submit_short_entry_with_retries(
                 exchange=exchange,
                 info=info,
                 symbol=manifest["symbol"],
                 notional_usd=position_notional_usd,
-                slippage_bps=slippage_bps,
+                slippage_bps_ladder=slippage_ladder,
             )
         elif result["action"] == "exit_short" and position_before["in_short_position"]:
             exchange_action = "submit_exit_short"
@@ -155,7 +160,8 @@ def run_hyperliquid_testnet_cycle(
                 "signal_data_source": runtime_signal_source,
                 "requested_notional_usd": position_notional_usd,
                 "requested_size": order_response.get("requested_size"),
-                "slippage_bps": slippage_bps,
+                "slippage_bps": order_response.get("slippage_bps", slippage_bps),
+                "attempt_count": order_response.get("attempt_count", 1),
                 "position_size_before": position_before.get("size"),
                 "position_size_after": position_after.get("size"),
                 "entry_price_after": position_after.get("entry_price"),
@@ -175,6 +181,7 @@ def run_hyperliquid_testnet_cycle(
         "symbol": manifest["symbol"],
         "position_notional_usd": float(position_notional_usd),
         "slippage_bps": float(slippage_bps),
+        "slippage_bps_ladder": slippage_ladder,
         "exchange_position_size_before": float(position_before.get("size", 0.0)),
         "exchange_position_size_after": float(position_after.get("size", 0.0)),
         "exchange_entry_price_after": position_after.get("entry_price"),
@@ -201,6 +208,7 @@ def main() -> None:
     parser.add_argument("--order-log-path", default=HL_TESTNET_ORDER_LOG_PATH)
     parser.add_argument("--position-notional-usd", type=float, default=10_000.0)
     parser.add_argument("--slippage-bps", type=float, default=10.0)
+    parser.add_argument("--retry-slippage-bps", default="10,20,50,100")
     parser.add_argument("--lookback-bars", type=int, default=400)
     parser.add_argument("--settle-wait-seconds", type=float, default=2.0)
     args = parser.parse_args()
@@ -213,6 +221,7 @@ def main() -> None:
             order_log_path=args.order_log_path,
             position_notional_usd=args.position_notional_usd,
             slippage_bps=args.slippage_bps,
+            retry_slippage_bps=args.retry_slippage_bps,
             lookback_bars=args.lookback_bars,
             settle_wait_seconds=args.settle_wait_seconds,
         )

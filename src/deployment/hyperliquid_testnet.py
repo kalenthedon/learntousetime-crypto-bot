@@ -172,6 +172,30 @@ def calculate_order_size(info: Info, symbol: str, notional_usd: float) -> tuple[
     return size, mid
 
 
+def extract_order_errors(response: dict | None) -> list[str]:
+    if not isinstance(response, dict):
+        return []
+    root = (response.get("response") or {}).get("data") or {}
+    statuses = list(root.get("statuses") or [])
+    errors = []
+    for status in statuses:
+        error = status.get("error")
+        if error:
+            errors.append(str(error))
+    return errors
+
+
+def order_has_fill(response: dict | None) -> bool:
+    if not isinstance(response, dict):
+        return False
+    root = (response.get("response") or {}).get("data") or {}
+    statuses = list(root.get("statuses") or [])
+    for status in statuses:
+        if status.get("filled"):
+            return True
+    return False
+
+
 def submit_short_entry(exchange: Exchange, info: Info, symbol: str, notional_usd: float, slippage_bps: float) -> dict:
     size, mid = calculate_order_size(info, symbol, notional_usd)
     response = exchange.market_open(symbol, is_buy=False, sz=size, slippage=float(slippage_bps) / 10_000.0)
@@ -183,6 +207,38 @@ def submit_short_entry(exchange: Exchange, info: Info, symbol: str, notional_usd
         "slippage_bps": float(slippage_bps),
         "response": response,
     }
+
+
+def submit_short_entry_with_retries(
+    exchange: Exchange,
+    info: Info,
+    symbol: str,
+    notional_usd: float,
+    slippage_bps_ladder: list[float],
+) -> dict:
+    attempts = []
+    for slippage_bps in slippage_bps_ladder:
+        attempt = submit_short_entry(
+            exchange=exchange,
+            info=info,
+            symbol=symbol,
+            notional_usd=notional_usd,
+            slippage_bps=slippage_bps,
+        )
+        attempt["errors"] = extract_order_errors(attempt.get("response"))
+        attempt["filled"] = order_has_fill(attempt.get("response"))
+        attempts.append(attempt)
+        if attempt["filled"]:
+            final_attempt = dict(attempt)
+            final_attempt["attempts"] = attempts
+            final_attempt["attempt_count"] = len(attempts)
+            final_attempt["used_retry"] = len(attempts) > 1
+            return final_attempt
+    final_attempt = dict(attempts[-1]) if attempts else {}
+    final_attempt["attempts"] = attempts
+    final_attempt["attempt_count"] = len(attempts)
+    final_attempt["used_retry"] = len(attempts) > 1
+    return final_attempt
 
 
 def submit_short_exit(exchange: Exchange, symbol: str, slippage_bps: float) -> dict:
