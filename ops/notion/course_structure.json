@@ -1,0 +1,148 @@
+{
+  "workspace_name": "Learn To Use Time",
+  "pages": [
+    {
+      "title": "Start Here",
+      "emoji": "🧭",
+      "summary": "Orientation for students, what they will build, and how the course is structured.",
+      "sections": [
+        "Who this program is for",
+        "What students will build by the end",
+        "How to use the curriculum and labs",
+        "Required tools and accounts"
+      ]
+    },
+    {
+      "title": "Module 1 - Algo Trading Foundations",
+      "emoji": "📘",
+      "summary": "Plain-English introduction to algorithmic trading, market structure, and the difference between a strategy and a bot.",
+      "sections": [
+        "What an algorithmic trading system actually is",
+        "Research vs execution vs monitoring",
+        "Why most backtests fail in the real world",
+        "How to think about edge, risk, and robustness"
+      ]
+    },
+    {
+      "title": "Module 2 - Choose A Market And Hypothesis",
+      "emoji": "🎯",
+      "summary": "How to pick a tradeable market and define a testable edge hypothesis.",
+      "sections": [
+        "Choosing a market worth trading",
+        "Defining a hypothesis students can falsify",
+        "How timeframes change noise and costs",
+        "Documenting assumptions before coding"
+      ]
+    },
+    {
+      "title": "Module 3 - Data Collection And Cleaning",
+      "emoji": "🗃️",
+      "summary": "Collecting data correctly, avoiding leaks, and keeping research reproducible.",
+      "sections": [
+        "OHLCV basics and why venue matters",
+        "Historical limits and data quality pitfalls",
+        "Structuring local datasets",
+        "Reproducible research workflows"
+      ]
+    },
+    {
+      "title": "Module 4 - Labels Features And Models",
+      "emoji": "🧠",
+      "summary": "Build the predictive layer without turning the project into a black box.",
+      "sections": [
+        "What labels are and how they shape the strategy",
+        "Feature engineering in plain English",
+        "Model choice and why simple models often win",
+        "Walk-forward validation basics"
+      ]
+    },
+    {
+      "title": "Module 5 - Backtesting And Evaluation",
+      "emoji": "📈",
+      "summary": "Turning predictions into trade rules and measuring whether the strategy is usable.",
+      "sections": [
+        "Signal thresholding and execution policy design",
+        "Return, profit factor, drawdown, and trade count",
+        "Why fees and slippage change everything",
+        "How to read a leaderboard without fooling yourself"
+      ]
+    },
+    {
+      "title": "Module 6 - Robustness And Promotion Gates",
+      "emoji": "🛡️",
+      "summary": "Teach students how to reject fragile systems before they touch live trading.",
+      "sections": [
+        "Temporal stability and segment checks",
+        "Recent-window robustness",
+        "Cost stress testing",
+        "Promotion gates and why they matter"
+      ]
+    },
+    {
+      "title": "Module 7 - Paper Trading",
+      "emoji": "🧪",
+      "summary": "Paper trading as the bridge between a backtest and real execution.",
+      "sections": [
+        "Local paper trading vs exchange paper trading",
+        "Scheduling and bar-close execution",
+        "Comparing paper behavior to the backtest",
+        "What a paper-trading checklist should include"
+      ]
+    },
+    {
+      "title": "Module 8 - VPS Deployment",
+      "emoji": "☁️",
+      "summary": "How to run a bot reliably without depending on a laptop staying awake.",
+      "sections": [
+        "Why a VPS matters",
+        "Secrets handling and environment setup",
+        "systemd timers and operational checks",
+        "How to monitor a deployed bot"
+      ]
+    },
+    {
+      "title": "Module 9 - Live Execution And Risk Controls",
+      "emoji": "🚨",
+      "summary": "What has to be true before students let a bot touch real money.",
+      "sections": [
+        "Venue selection and execution risks",
+        "Position sizing and kill switches",
+        "Operational safeguards",
+        "What a staged live rollout looks like"
+      ]
+    },
+    {
+      "title": "Module 10 - Monitoring Iteration And Scaling",
+      "emoji": "🔁",
+      "summary": "How to improve a bot after deployment without destroying the research standard.",
+      "sections": [
+        "Daily and weekly operating rhythm",
+        "Logging, dashboards, and alerts",
+        "When to retire or replace a strategy",
+        "How to expand into multiple separate bots"
+      ]
+    },
+    {
+      "title": "Labs",
+      "emoji": "🧰",
+      "summary": "Hands-on student exercises and implementation checkpoints.",
+      "sections": [
+        "Lab 1 - Write a strategy hypothesis",
+        "Lab 2 - Build a clean dataset",
+        "Lab 3 - Run a walk-forward backtest",
+        "Lab 4 - Paper trade and review"
+      ]
+    },
+    {
+      "title": "Playbooks",
+      "emoji": "📋",
+      "summary": "Operational SOPs, troubleshooting guides, and deployment checklists.",
+      "sections": [
+        "Research playbook",
+        "Paper trading playbook",
+        "VPS operations playbook",
+        "Incident response playbook"
+      ]
+    }
+  ]
+}

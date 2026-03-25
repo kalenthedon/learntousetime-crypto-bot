@@ -17,6 +17,7 @@ deployment/hyperliquid_testnet_signal_log.csv
 deployment/hyperliquid_testnet_order_log.csv
 deployment/hyperliquid_testnet_runner.log
 deployment/hyperliquid_testnet.env
+deployment/notion.env
 
 # OS
 .DS_Store

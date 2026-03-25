@@ -1,0 +1,268 @@
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+from typing import Any
+
+import requests
+
+if __package__ is None or __package__ == "":
+    sys.path.append(str(Path(__file__).resolve().parents[2]))
+
+
+NOTION_ENV_PATH = Path("deployment/notion.env")
+NOTION_API_TOKEN_ENV = "NOTION_API_TOKEN"
+NOTION_PARENT_PAGE_ID_ENV = "NOTION_PARENT_PAGE_ID"
+NOTION_API_VERSION_ENV = "NOTION_API_VERSION"
+DEFAULT_NOTION_API_VERSION = "2026-03-11"
+DEFAULT_STRUCTURE_PATH = Path("ops/notion/course_structure.json")
+
+
+def load_local_env_file(path: Path = NOTION_ENV_PATH) -> None:
+    if not path.exists():
+        return
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if not key:
+            continue
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        os.environ.setdefault(key, value)
+
+
+def require_env(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Missing required environment variable: {name}")
+    return value
+
+
+def normalize_notion_id(value: str) -> str:
+    raw = value.strip().replace("-", "")
+    if len(raw) != 32:
+        return value.strip()
+    return f"{raw[:8]}-{raw[8:12]}-{raw[12:16]}-{raw[16:20]}-{raw[20:]}"
+
+
+class NotionClient:
+    def __init__(self, token: str, api_version: str = DEFAULT_NOTION_API_VERSION):
+        self.base_url = "https://api.notion.com/v1"
+        self.session = requests.Session()
+        self.session.headers.update(
+            {
+                "Authorization": f"Bearer {token}",
+                "Notion-Version": api_version,
+                "Content-Type": "application/json",
+            }
+        )
+
+    def _request(self, method: str, path: str, payload: dict | None = None) -> dict:
+        response = self.session.request(method=method, url=f"{self.base_url}{path}", json=payload, timeout=30)
+        if response.status_code >= 400:
+            detail = response.text.strip()
+            raise RuntimeError(f"Notion API {method} {path} failed: {response.status_code} {detail}")
+        return response.json()
+
+    def me(self) -> dict:
+        return self._request("GET", "/users/me")
+
+    def retrieve_page(self, page_id: str) -> dict:
+        return self._request("GET", f"/pages/{normalize_notion_id(page_id)}")
+
+    def list_block_children(self, block_id: str) -> list[dict]:
+        children: list[dict] = []
+        cursor: str | None = None
+        while True:
+            path = f"/blocks/{normalize_notion_id(block_id)}/children?page_size=100"
+            if cursor:
+                path += f"&start_cursor={cursor}"
+            data = self._request("GET", path)
+            children.extend(data.get("results", []))
+            if not data.get("has_more"):
+                break
+            cursor = data.get("next_cursor")
+        return children
+
+    def create_child_page(self, parent_page_id: str, title: str, children: list[dict], emoji: str | None = None) -> dict:
+        payload: dict[str, Any] = {
+            "parent": {"type": "page_id", "page_id": normalize_notion_id(parent_page_id)},
+            "properties": {
+                "title": {
+                    "title": [
+                        {
+                            "type": "text",
+                            "text": {"content": title},
+                        }
+                    ]
+                }
+            },
+            "children": children,
+        }
+        if emoji:
+            payload["icon"] = {"type": "emoji", "emoji": emoji}
+        return self._request("POST", "/pages", payload)
+
+
+def build_heading_block(text: str, level: int = 2) -> dict:
+    block_type = f"heading_{level}"
+    return {
+        "object": "block",
+        "type": block_type,
+        block_type: {
+            "rich_text": [{"type": "text", "text": {"content": text}}],
+        },
+    }
+
+
+def build_paragraph_block(text: str) -> dict:
+    return {
+        "object": "block",
+        "type": "paragraph",
+        "paragraph": {
+            "rich_text": [{"type": "text", "text": {"content": text}}],
+        },
+    }
+
+
+def build_bullet_block(text: str) -> dict:
+    return {
+        "object": "block",
+        "type": "bulleted_list_item",
+        "bulleted_list_item": {
+            "rich_text": [{"type": "text", "text": {"content": text}}],
+        },
+    }
+
+
+def page_title_from_page(page: dict) -> str:
+    title_prop = ((page.get("properties") or {}).get("title") or {}).get("title") or []
+    return "".join(chunk.get("plain_text", "") for chunk in title_prop).strip()
+
+
+def child_page_title_from_block(block: dict) -> str:
+    if block.get("type") != "child_page":
+        return ""
+    return str((block.get("child_page") or {}).get("title", "")).strip()
+
+
+def existing_child_pages(client: NotionClient, parent_page_id: str) -> dict[str, str]:
+    pages: dict[str, str] = {}
+    for block in client.list_block_children(parent_page_id):
+        title = child_page_title_from_block(block)
+        if title:
+            pages[title] = block.get("id")
+    return pages
+
+
+def build_page_children(page_spec: dict) -> list[dict]:
+    blocks = [
+        build_paragraph_block(page_spec["summary"]),
+        build_heading_block("What Students Will Learn", level=2),
+    ]
+    blocks.extend(build_bullet_block(section) for section in page_spec.get("sections", []))
+    blocks.append(build_heading_block("Instructor Notes", level=2))
+    blocks.append(
+        build_paragraph_block(
+            "Use this section to adapt the lesson to your delivery style, examples, and student level."
+        )
+    )
+    return blocks
+
+
+def load_structure(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def notion_config() -> dict:
+    load_local_env_file()
+    return {
+        "token": require_env(NOTION_API_TOKEN_ENV),
+        "parent_page_id": normalize_notion_id(require_env(NOTION_PARENT_PAGE_ID_ENV)),
+        "api_version": os.getenv(NOTION_API_VERSION_ENV, DEFAULT_NOTION_API_VERSION).strip() or DEFAULT_NOTION_API_VERSION,
+    }
+
+
+def check_access() -> dict:
+    config = notion_config()
+    client = NotionClient(token=config["token"], api_version=config["api_version"])
+    me = client.me()
+    parent = client.retrieve_page(config["parent_page_id"])
+    child_pages = existing_child_pages(client, config["parent_page_id"])
+    return {
+        "ok": True,
+        "bot_name": me.get("name"),
+        "parent_page_id": config["parent_page_id"],
+        "parent_page_title": page_title_from_page(parent),
+        "existing_child_page_count": len(child_pages),
+        "existing_child_pages": sorted(child_pages),
+        "api_version": config["api_version"],
+    }
+
+
+def bootstrap_structure(structure_path: Path, dry_run: bool = False) -> dict:
+    config = notion_config()
+    client = NotionClient(token=config["token"], api_version=config["api_version"])
+    structure = load_structure(structure_path)
+    parent = client.retrieve_page(config["parent_page_id"])
+    existing = existing_child_pages(client, config["parent_page_id"])
+    created: list[str] = []
+    skipped: list[str] = []
+    for page_spec in structure.get("pages", []):
+        title = str(page_spec["title"]).strip()
+        if title in existing:
+            skipped.append(title)
+            continue
+        if dry_run:
+            created.append(title)
+            continue
+        client.create_child_page(
+            parent_page_id=config["parent_page_id"],
+            title=title,
+            children=build_page_children(page_spec),
+            emoji=page_spec.get("emoji"),
+        )
+        created.append(title)
+    return {
+        "ok": True,
+        "dry_run": dry_run,
+        "workspace_name": structure.get("workspace_name"),
+        "parent_page_id": config["parent_page_id"],
+        "parent_page_title": page_title_from_page(parent),
+        "created_count": len(created),
+        "skipped_count": len(skipped),
+        "created_pages": created,
+        "skipped_pages": skipped,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Connect and bootstrap Notion pages for Learn To Use Time.")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    subparsers.add_parser("check", help="Verify token, page access, and child-page visibility.")
+
+    bootstrap_parser = subparsers.add_parser("bootstrap", help="Create the saved course structure under the parent page.")
+    bootstrap_parser.add_argument("--dry-run", action="store_true")
+    bootstrap_parser.add_argument("--structure-path", default=str(DEFAULT_STRUCTURE_PATH))
+
+    args = parser.parse_args()
+
+    if args.command == "check":
+        result = check_access()
+    elif args.command == "bootstrap":
+        result = bootstrap_structure(Path(args.structure_path), dry_run=bool(args.dry_run))
+    else:
+        raise RuntimeError(f"Unsupported command: {args.command}")
+    print(json.dumps(result, indent=2, sort_keys=True, default=str))
+
+
+if __name__ == "__main__":
+    main()

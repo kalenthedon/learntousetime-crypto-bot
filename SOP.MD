@@ -128,6 +128,12 @@ Open a new VS Code terminal, then use:
   - show the VPS dashboard service status
 - `ktd-do-dashboard-logs`
   - show the VPS dashboard logs
+- `ktd-notion-check`
+  - verify the Notion integration token and parent-page access
+- `ktd-notion-bootstrap-dry`
+  - preview which course pages would be created under the selected Notion parent page
+- `ktd-notion-bootstrap`
+  - create the saved Learn To Use Time course shell in Notion without touching existing child pages
 
 ## Restarting VS Code
 
@@ -177,6 +183,28 @@ Hyperliquid testnet files:
 Unified-account note:
 - when the Hyperliquid account is flat, perp margin can read as `0` even though unified spot USDC still exists
 - the Hyperliquid status command and web dashboard therefore show both perp account value and spot USDC, plus which source is currently driving the displayed account value
+
+## Notion Setup
+
+Files:
+- env template: [notion.env.example](/Users/kalenthedon/KalenTheDon/deployment/notion.env.example)
+- course structure: [course_structure.json](/Users/kalenthedon/KalenTheDon/ops/notion/course_structure.json)
+- sync script: [notion_sync.py](/Users/kalenthedon/KalenTheDon/src/ops/notion_sync.py)
+
+Setup flow:
+1. Create a Notion internal integration.
+2. Copy [notion.env.example](/Users/kalenthedon/KalenTheDon/deployment/notion.env.example) to `deployment/notion.env`.
+3. Put the integration token in `NOTION_API_TOKEN`.
+4. Put the root course page id in `NOTION_PARENT_PAGE_ID`.
+5. Share that Notion root page with the integration.
+6. Run `ktd-notion-check`.
+7. Run `ktd-notion-bootstrap-dry`.
+8. Run `ktd-notion-bootstrap` once the preview looks correct.
+
+Behavior:
+- the bootstrap command creates only missing child pages under the chosen parent page
+- it does not delete or overwrite existing child pages
+- this is intentional so we can compare your current workspace to the target structure before making bigger edits
 
 ### What `ktd-paper-once` Does
 
