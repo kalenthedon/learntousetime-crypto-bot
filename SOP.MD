@@ -12,6 +12,7 @@ Build and operate crypto trading bots that are:
 Current operating rule:
 - ETH on Binance Futures is the only approved live candidate.
 - LTC on Binance Futures is the best separate-bot research candidate, but it is not approved yet.
+- stock options are now a separate research branch, not part of the current crypto deployment path
 
 Execution venue note:
 - the approved ETH strategy is still validated on Binance Futures data
@@ -68,6 +69,35 @@ LTC / Binance Futures:
 Other tested markets:
 - BTC, SOL, XRP, DOGE, ADA, AVAX, BNB, LINK do not currently justify their own bot on the ETH template
 
+## Options Bot Status
+
+Options are now treated as their own bot family.
+
+Current state:
+- no approved options bot yet
+- no options paper/live execution venue is wired yet
+- the repo now contains an options research bootstrap only
+
+Starter files:
+- [contracts.py](/Users/kalenthedon/KalenTheDon/src/options/contracts.py)
+- [features.py](/Users/kalenthedon/KalenTheDon/src/options/features.py)
+- [labels.py](/Users/kalenthedon/KalenTheDon/src/options/labels.py)
+- [run_options_research.py](/Users/kalenthedon/KalenTheDon/src/backtests/run_options_research.py)
+- [options_bot_plan.md](/Users/kalenthedon/KalenTheDon/ops/options/options_bot_plan.md)
+
+What this branch does now:
+- validates a flat option-chain snapshot dataset
+- builds option-specific features
+- builds a first-pass premium-return label
+- runs walk-forward ML research with logistic regression
+- writes a summary JSON to `experiments/options_research_summary.json`
+
+What it does not do yet:
+- fetch option-chain data from a broker
+- model assignment / exercise
+- place paper or live option orders
+- run a full options PnL backtest with strike/expiry roll logic
+
 ## Commands You Will Actually Use
 
 These aliases are auto-loaded from [project_aliases.zsh](/Users/kalenthedon/KalenTheDon/project_aliases.zsh) through `~/.zshrc`.
@@ -82,6 +112,8 @@ Open a new VS Code terminal, then use:
   - rebuild and open the research dashboard summary
 - `ktd-backtest`
   - run the full backtest / promotion pipeline
+- `ktd-options-research`
+  - run the starter options ML research pipeline on a chain-snapshot CSV
 - `ktd-portability`
   - run the saved cross-market portability script
 - `ktd-signal`
