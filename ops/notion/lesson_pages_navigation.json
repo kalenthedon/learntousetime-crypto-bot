@@ -1,0 +1,132 @@
+{
+  "pages": [
+    {
+      "title": "Student Dashboard",
+      "sections": [
+        {
+          "heading": "What This Page Is For",
+          "paragraphs": [
+            "This is the student home page. It should remove the question of what to do next.",
+            "If a student opens the workspace and feels overwhelmed, they should come here first, then continue in the stated order."
+          ]
+        },
+        {
+          "heading": "Do This First",
+          "numbered": [
+            "Read Start Here",
+            "Read Module 1 through Module 3 in order",
+            "Create one page from Student Project Template",
+            "Choose one market and timeframe before going any deeper"
+          ]
+        },
+        {
+          "heading": "Current Core Path",
+          "bullets": [
+            "Start Here",
+            "Module 1 - Algo Trading Foundations",
+            "Module 2 - Choose A Market And Hypothesis",
+            "Module 3 - Data Collection And Cleaning",
+            "Module 4 - Labels Features And Models",
+            "Module 5 - Backtesting And Evaluation",
+            "Module 6 - Robustness And Promotion Gates"
+          ]
+        },
+        {
+          "heading": "Then Move Into Operations",
+          "bullets": [
+            "Module 7 - Paper Trading",
+            "Module 8 - VPS Deployment",
+            "Module 9 - Live Execution And Risk Controls",
+            "Module 10 - Monitoring Iteration And Scaling"
+          ]
+        },
+        {
+          "heading": "Use These Pages Along The Way",
+          "bullets": [
+            "Labs for hands-on implementation",
+            "Playbooks for repeatable SOP-style actions",
+            "Reference Index when you need to know where a technical page fits",
+            "Capstone Build Checklist when reviewing final readiness"
+          ]
+        },
+        {
+          "heading": "Weekly Rhythm",
+          "numbered": [
+            "Read one lesson carefully",
+            "Take notes in your own project page",
+            "Complete one lab or checklist task",
+            "Explain the lesson back in plain English before moving on"
+          ]
+        },
+        {
+          "heading": "Student Rule",
+          "paragraphs": [
+            "Do not try to consume the whole workspace at once. Progress is faster when each lesson is tied to one specific project and one specific checkpoint."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Glossary",
+      "sections": [
+        {
+          "heading": "Why This Page Exists",
+          "paragraphs": [
+            "Students often get stuck because they see the same terms repeatedly but never slow down long enough to define them cleanly. This page keeps the language consistent across the course."
+          ]
+        },
+        {
+          "heading": "Strategy Terms",
+          "bullets": [
+            "Edge: a repeatable tendency that still survives realistic costs",
+            "Strategy: the full decision logic that turns a market idea into entries, exits, and risk rules",
+            "Execution policy: the part of the strategy that decides exactly when a signal becomes a trade",
+            "Regime: the broader market context, such as bullish, bearish, or sideways conditions"
+          ]
+        },
+        {
+          "heading": "Modeling Terms",
+          "bullets": [
+            "Label: the future outcome the model is trying to predict",
+            "Feature: an input variable built from currently available market information",
+            "Calibration: adjusting model probabilities so they better reflect actual observed likelihoods",
+            "Walk-forward validation: training on the past and testing on the next future segment in order"
+          ]
+        },
+        {
+          "heading": "Validation Terms",
+          "bullets": [
+            "Leakage: using future information, directly or indirectly, in a way the strategy would not have in real time",
+            "Purging: removing overlapping windows near split boundaries so future label information does not bleed backward",
+            "Temporal stability: whether performance is distributed across time instead of concentrated in one lucky segment",
+            "Recent-window robustness: whether the strategy still behaves acceptably in the latest relevant periods"
+          ]
+        },
+        {
+          "heading": "Execution And Risk Terms",
+          "bullets": [
+            "Profit factor: gross profits divided by gross losses",
+            "Drawdown: the depth of loss from a prior equity peak",
+            "Slippage: the difference between the expected execution price and the realized fill",
+            "Shadow mode: a strategy state where signals are observed but not allowed to trade live"
+          ]
+        },
+        {
+          "heading": "Operational Terms",
+          "bullets": [
+            "Paper trading: running the strategy without real money while still testing behavior and operations",
+            "Testnet execution: exchange-side paper trading with real API order flow on a sandbox venue",
+            "VPS: an always-on remote server used to run the bot independently of a laptop",
+            "Kill switch: the manual or automatic control that disables trading when something is wrong"
+          ]
+        },
+        {
+          "heading": "Student Rule",
+          "paragraphs": [
+            "If a term cannot be explained in plain English, it probably is not understood well enough to use safely in a trading project."
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -50,6 +50,28 @@
         "How to structure examples and checkpoints",
         "Common teaching mistakes to avoid"
       ]
+    },
+    {
+      "title": "Student Dashboard",
+      "emoji": "🏁",
+      "summary": "A simple student-facing home page that explains what to do first, what to do next, and which pages matter most right now.",
+      "sections": [
+        "Start here and reading order",
+        "This week's priority pages",
+        "Where to document project work",
+        "When to use labs versus playbooks"
+      ]
+    },
+    {
+      "title": "Glossary",
+      "emoji": "📚",
+      "summary": "A shared vocabulary page for the terms students will see repeatedly throughout the course.",
+      "sections": [
+        "Strategy and edge terms",
+        "Modeling and validation terms",
+        "Execution and deployment terms",
+        "Risk and operations terms"
+      ]
     }
   ]
 }
