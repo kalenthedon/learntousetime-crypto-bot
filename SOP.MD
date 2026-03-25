@@ -134,6 +134,10 @@ Open a new VS Code terminal, then use:
   - preview which course pages would be created under the selected Notion parent page
 - `ktd-notion-bootstrap`
   - create the saved Learn To Use Time course shell in Notion without touching existing child pages
+- `ktd-notion-bootstrap-support-dry`
+  - preview creation of support pages like the student project template and capstone checklist
+- `ktd-notion-bootstrap-support`
+  - create the saved support pages under the selected Notion parent page
 - `ktd-notion-course-map-dry`
   - preview creation of the clean Course Map page in Notion
 - `ktd-notion-course-map`
@@ -197,6 +201,7 @@ Unified-account note:
 Files:
 - env template: [notion.env.example](/Users/kalenthedon/KalenTheDon/deployment/notion.env.example)
 - course structure: [course_structure.json](/Users/kalenthedon/KalenTheDon/ops/notion/course_structure.json)
+- support pages: [course_support_pages.json](/Users/kalenthedon/KalenTheDon/ops/notion/course_support_pages.json)
 - course map: [course_map.json](/Users/kalenthedon/KalenTheDon/ops/notion/course_map.json)
 - lesson pages: [lesson_pages_foundations.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_foundations.json)
 - advanced lesson pages: [lesson_pages_advanced.json](/Users/kalenthedon/KalenTheDon/ops/notion/lesson_pages_advanced.json)
@@ -212,8 +217,9 @@ Setup flow:
 6. Run `ktd-notion-check`.
 7. Run `ktd-notion-bootstrap-dry`.
 8. Run `ktd-notion-bootstrap` once the preview looks correct.
-9. Run `ktd-notion-course-map` to create the clean top-level course map page.
-10. Run `ktd-notion-lessons` to hydrate the first teaching pages from the saved lesson spec.
+9. Run `ktd-notion-bootstrap-support` to create supporting course pages.
+10. Run `ktd-notion-course-map` to create the clean top-level course map page.
+11. Run `ktd-notion-lessons` to hydrate the teaching pages from the saved lesson specs.
 
 Behavior:
 - the bootstrap command creates only missing child pages under the chosen parent page

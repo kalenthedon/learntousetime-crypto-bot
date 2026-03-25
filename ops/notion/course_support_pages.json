@@ -1,0 +1,44 @@
+{
+  "workspace_name": "Learn To Use Time",
+  "pages": [
+    {
+      "title": "Student Project Template",
+      "emoji": "🧱",
+      "summary": "A reusable structure students can duplicate for their own bot build, from hypothesis through deployment readiness.",
+      "sections": [
+        "Project objective and market choice",
+        "Hypothesis and why it may exist",
+        "Data source, venue, and timeframe",
+        "Label and feature plan",
+        "Backtest summary and key metrics",
+        "Robustness findings and blockers",
+        "Paper-trading notes",
+        "Deployment readiness decision"
+      ]
+    },
+    {
+      "title": "Reference Index",
+      "emoji": "🗂️",
+      "summary": "A high-level index explaining which pages are primary lessons and which pages are deeper technical references.",
+      "sections": [
+        "Primary student lesson path",
+        "Technical reference pages",
+        "Operations and playbooks",
+        "Research notes and dev log"
+      ]
+    },
+    {
+      "title": "Capstone Build Checklist",
+      "emoji": "✅",
+      "summary": "A final checklist students can use to decide whether a project is still research-only, ready for paper trading, or ready for staged deployment.",
+      "sections": [
+        "Hypothesis clearly stated",
+        "Data quality validated",
+        "Backtest metrics reviewed",
+        "Robustness and recent-window checks passed",
+        "Paper-trading workflow operational",
+        "Deployment and monitoring path documented"
+      ]
+    }
+  ]
+}

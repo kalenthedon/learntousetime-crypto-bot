@@ -7,7 +7,8 @@
           "heading": "Welcome",
           "paragraphs": [
             "Learn To Use Time is a practical algorithmic trading curriculum built around one standard: a strategy is not real until it survives validation, paper trading, and operational deployment.",
-            "Students are not here to memorize buzzwords. They are here to learn how to build, test, deploy, and monitor trading systems that can survive the jump from a chart idea to an actual bot."
+            "Students are not here to memorize buzzwords. They are here to learn how to build, test, deploy, and monitor trading systems that can survive the jump from a chart idea to an actual bot.",
+            "The fastest way to get value from the course is to follow the lesson order, complete the labs, and keep one project page where each idea is documented from hypothesis to deployment decision."
           ]
         },
         {
@@ -20,12 +21,31 @@
           ]
         },
         {
+          "heading": "Read This In Order",
+          "numbered": [
+            "Start Here",
+            "Module 1 through Module 3 to build the mental model",
+            "Module 4 through Module 6 to understand real research quality",
+            "Module 7 through Module 9 to understand paper trading and deployment",
+            "Module 10, Labs, and Playbooks as the operating layer"
+          ]
+        },
+        {
           "heading": "How To Use This Program",
           "numbered": [
             "Read the module lesson first so the concept is clear in plain English.",
             "Complete the matching lab so the lesson becomes operational skill.",
             "Use the Playbooks pages when you need an SOP, checklist, or recovery procedure.",
             "Keep personal notes and experiments separate from the main curriculum so the teaching path stays clean."
+          ]
+        },
+        {
+          "heading": "How The Workspace Is Organized",
+          "bullets": [
+            "The module pages are the main student path",
+            "Course Map shows how the full curriculum fits together",
+            "Older technical pages are reference material, not the recommended reading order",
+            "Student Project Template is where each student should document one build clearly"
           ]
         },
         {
@@ -36,6 +56,15 @@
             "A market-data source and one target execution venue",
             "A Notion workspace for notes, logs, and curriculum",
             "A VPS provider for always-on execution later in the program"
+          ]
+        },
+        {
+          "heading": "First Action Steps",
+          "numbered": [
+            "Pick one market and one timeframe to study first.",
+            "Create one project page from the student template.",
+            "Write a hypothesis before touching the backtest.",
+            "Do not think about live trading until the research and paper path are actually working."
           ]
         },
         {
