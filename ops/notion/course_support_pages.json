@@ -149,6 +149,39 @@
         "When Notion should carry the lesson",
         "How to combine both without redundancy"
       ]
+    },
+    {
+      "title": "Academy Lesson Map",
+      "emoji": "🧭",
+      "summary": "A page that maps major Notion lessons and support pages to academy modules and recommended short videos.",
+      "sections": [
+        "Core lesson sequence",
+        "Support-page usage",
+        "Case-study placement",
+        "Recommended video pairings"
+      ]
+    },
+    {
+      "title": "Video Outline Pack - Foundations",
+      "emoji": "🎬",
+      "summary": "Short-form video outlines for the first core academy lessons so the teaching layer on learntousetime.com can be built quickly.",
+      "sections": [
+        "Start Here video outline",
+        "Module 1 video outline",
+        "Module 2 video outline",
+        "Module 3 video outline"
+      ]
+    },
+    {
+      "title": "Access & Visibility Matrix",
+      "emoji": "🔐",
+      "summary": "A clear split between pages that should be student-facing inside the academy companion workspace and pages that should remain instructor or internal only.",
+      "sections": [
+        "Student-facing pages",
+        "Instructor-facing pages",
+        "Internal-only pages",
+        "What should be mirrored on the academy site"
+      ]
     }
   ]
 }

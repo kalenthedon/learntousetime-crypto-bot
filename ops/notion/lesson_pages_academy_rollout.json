@@ -1,0 +1,165 @@
+{
+  "pages": [
+    {
+      "title": "Academy Lesson Map",
+      "sections": [
+        {
+          "heading": "How To Use This Map",
+          "paragraphs": [
+            "This page connects the Notion workspace to Learn To Use Time Academy. It answers a practical question: which Notion pages should pair with which academy lessons and short videos?",
+            "The goal is not to duplicate everything. The goal is to make the academy site the guided experience and Notion the durable companion workspace."
+          ]
+        },
+        {
+          "heading": "Core Academy Flow",
+          "numbered": [
+            "Lesson 1: Start Here",
+            "Lesson 2: Module 1 - Algo Trading Foundations",
+            "Lesson 3: Module 2 - Choose A Market And Hypothesis",
+            "Lesson 4: Module 3 - Data Collection And Cleaning",
+            "Lesson 5: Module 4 - Labels Features And Models",
+            "Lesson 6: Module 5 - Backtesting And Evaluation",
+            "Lesson 7: Module 6 - Robustness And Promotion Gates",
+            "Lesson 8: Module 7 - Paper Trading",
+            "Lesson 9: Module 8 - VPS Deployment",
+            "Lesson 10: Module 9 - Live Execution And Risk Controls",
+            "Lesson 11: Module 10 - Monitoring Iteration And Scaling"
+          ]
+        },
+        {
+          "heading": "Support Pages That Should Be Linked Alongside Lessons",
+          "bullets": [
+            "Student Dashboard: link from the academy home area",
+            "Student Project Template: link as soon as students choose their first project",
+            "Glossary: link in every early lesson",
+            "Metrics Cheat Sheet and Validation Summary Table: link beside backtesting and robustness lessons",
+            "Capstone Build Checklist: link near the end of the program",
+            "Launch Track and Weekly Roadmap: link as orientation tools"
+          ]
+        },
+        {
+          "heading": "Case Study Placement",
+          "bullets": [
+            "Case Study - ETH Short Bot pairs best with Modules 4 through 7",
+            "Case Study - Hyperliquid Testnet Deployment pairs best with Modules 7 through 9",
+            "These should be framed as proof that the workflow is real, not as templates to copy blindly"
+          ]
+        },
+        {
+          "heading": "Best Video Pattern",
+          "bullets": [
+            "Short academy video for the framing and walkthrough",
+            "Matching Notion page for the durable lesson text",
+            "One support page or case study link when students need depth",
+            "One lab or project action before moving on"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Video Outline Pack - Foundations",
+      "sections": [
+        {
+          "heading": "Start Here Video Outline",
+          "numbered": [
+            "Open by stating what students will actually build in this academy",
+            "Explain why the course is about validation, not hype",
+            "Show the role of the academy site versus the Notion workspace",
+            "Tell students to create their first project page before they go deeper"
+          ]
+        },
+        {
+          "heading": "Module 1 Video Outline",
+          "numbered": [
+            "Define the difference between a model, a strategy, and a bot",
+            "Explain the three layers: research, execution, operations",
+            "Show why most beginner systems fail",
+            "Point students to the Quick Review and Student Project Template"
+          ]
+        },
+        {
+          "heading": "Module 2 Video Outline",
+          "numbered": [
+            "Explain why market choice matters",
+            "Show how to turn a vague idea into a falsifiable hypothesis",
+            "Warn students against copying crowded markets without reasoning",
+            "Send them into their project page to write the first real hypothesis"
+          ]
+        },
+        {
+          "heading": "Module 3 Video Outline",
+          "numbered": [
+            "Explain why dirty or mismatched data destroys good ideas",
+            "Clarify research venue versus runtime venue",
+            "Explain why closed-bar discipline matters",
+            "Tell students exactly what should be documented before modeling begins"
+          ]
+        },
+        {
+          "heading": "Production Rule",
+          "paragraphs": [
+            "Keep these videos short. They should create clarity and momentum, not replace the written lesson. The written page is where the durable structure lives."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Access & Visibility Matrix",
+      "sections": [
+        {
+          "heading": "Student-Facing Pages",
+          "bullets": [
+            "Start Here",
+            "Module 1 through Module 10",
+            "Student Dashboard",
+            "Glossary",
+            "Student Project Template",
+            "Launch Track",
+            "Weekly Roadmap",
+            "Metrics Cheat Sheet",
+            "Validation Summary Table",
+            "Labs",
+            "Playbooks",
+            "Capstone Build Checklist",
+            "Case Study - ETH Short Bot",
+            "Case Study - Hyperliquid Testnet Deployment"
+          ]
+        },
+        {
+          "heading": "Instructor-Facing Pages",
+          "bullets": [
+            "Instructor Delivery Guide",
+            "Academy Delivery Blueprint",
+            "Academy Lesson Map",
+            "Video Outline Pack - Foundations"
+          ]
+        },
+        {
+          "heading": "Internal Or Research-Only Pages",
+          "bullets": [
+            "Algo Trader Dev Log",
+            "Raw internal experiment notes that are not yet cleaned for teaching",
+            "Any internal-only operational notes you do not want students relying on directly"
+          ]
+        },
+        {
+          "heading": "Pages That Can Be Referenced But Should Not Lead The Student Experience",
+          "bullets": [
+            "Backtesting & Strategy",
+            "Purged Walk-Forward & Calibration",
+            "Performance Evaluation Framework",
+            "Live Trading Plan (Binance Futures)",
+            "Next Steps & Roadmap",
+            "Setup & Environment"
+          ]
+        },
+        {
+          "heading": "Practical Recommendation",
+          "paragraphs": [
+            "Use learntousetime.com as the polished front door. Give paying students access to the student-facing Notion pages as the companion system. Keep the instructor-facing and internal pages separate so the learning path stays clear."
+          ]
+        }
+      ]
+    }
+  ]
+}
