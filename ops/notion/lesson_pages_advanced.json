@@ -1,0 +1,370 @@
+{
+  "pages": [
+    {
+      "title": "Module 4 - Labels Features And Models",
+      "sections": [
+        {
+          "heading": "Why This Module Matters",
+          "paragraphs": [
+            "Students usually jump too fast into models. The real job is to define what the model is trying to predict, what information it is allowed to use, and what a usable probability would mean for trading.",
+            "A simple model with disciplined labels and leak-free features is usually more educational and more robust than a complex model built on weak assumptions."
+          ]
+        },
+        {
+          "heading": "Labels In Plain English",
+          "bullets": [
+            "A label is the future outcome the model is trying to predict",
+            "Horizon defines how far ahead that outcome looks",
+            "Threshold defines how meaningful the move must be to count",
+            "Changing label geometry changes the entire strategy, not just the model"
+          ]
+        },
+        {
+          "heading": "Feature Engineering Rules",
+          "bullets": [
+            "Only use information available at the decision time",
+            "Prefer understandable feature families before exotic ones",
+            "Track where each feature comes from and what market behavior it represents",
+            "Treat regime, momentum, volatility, and relative position features as separate information families"
+          ]
+        },
+        {
+          "heading": "Model Choice",
+          "paragraphs": [
+            "Students should understand why logistic regression is often a strong baseline: it is harder to fool yourself with, easier to calibrate, and easier to explain.",
+            "Tree models can help, but only after the simpler baseline has already proved there is real signal worth pursuing."
+          ]
+        },
+        {
+          "heading": "Walk-Forward Validation Basics",
+          "numbered": [
+            "Split time in order, never randomly.",
+            "Train only on the past and test only on the future.",
+            "Use purging when labels overlap future windows.",
+            "Treat calibration as part of the model pipeline, not an afterthought."
+          ]
+        },
+        {
+          "heading": "Student Checkpoint",
+          "bullets": [
+            "Explain why labels are part of the strategy design, not just the model setup",
+            "Explain what future leakage is",
+            "Explain why a simpler model can be the better teaching tool and sometimes the better trading tool"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 5 - Backtesting And Evaluation",
+      "sections": [
+        {
+          "heading": "From Prediction To Trade",
+          "paragraphs": [
+            "A backtest is not the model score. It is the full simulation of how signals become entries, exits, holds, fees, and drawdowns.",
+            "This is where many promising ideas die, which is good. A strategy that only works before costs or before execution rules is not a strategy."
+          ]
+        },
+        {
+          "heading": "What Students Must Measure",
+          "bullets": [
+            "Return percentage",
+            "Profit factor",
+            "Max drawdown",
+            "Trade count and trades per year",
+            "Average holding time",
+            "Cost sensitivity"
+          ]
+        },
+        {
+          "heading": "How Execution Policy Changes The Result",
+          "bullets": [
+            "Probability bands decide when conviction is strong enough to act",
+            "Holding rules decide whether the strategy captures noise or signal",
+            "Regime filters decide when the strategy is allowed to trade",
+            "Exit logic often matters as much as entry logic"
+          ]
+        },
+        {
+          "heading": "How To Read A Leaderboard Correctly",
+          "numbered": [
+            "Start with viability, not ranking.",
+            "Reject strategies that only win on one vanity metric.",
+            "Favor balanced profiles over headline returns with unstable behavior.",
+            "Treat low trade count as a confidence problem, not as proof of exclusivity."
+          ]
+        },
+        {
+          "heading": "Common Backtesting Mistakes",
+          "bullets": [
+            "Ignoring fees and slippage",
+            "Comparing strategies with different sample depths carelessly",
+            "Optimizing a threshold without asking why that threshold works",
+            "Promoting the top row before checking whether the behavior is plausible"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 6 - Robustness And Promotion Gates",
+      "sections": [
+        {
+          "heading": "Why Robustness Is The Real Filter",
+          "paragraphs": [
+            "A system does not deserve live deployment because it made money once in aggregate. It deserves live deployment only if it survives stress, time segmentation, and recent-window scrutiny.",
+            "This module teaches students to reject strategies before the market does it for them."
+          ]
+        },
+        {
+          "heading": "Core Robustness Checks",
+          "bullets": [
+            "Temporal stability across contiguous segments",
+            "Recent-window robustness over shorter trailing windows",
+            "Cost stress under higher commission or slippage assumptions",
+            "Cross-market or cross-venue portability where relevant"
+          ]
+        },
+        {
+          "heading": "What A Promotion Gate Should Do",
+          "bullets": [
+            "Set a minimum standard for return quality",
+            "Reject weak profit factor and excessive drawdown",
+            "Normalize trade-count expectations by test span instead of using arbitrary totals",
+            "Block fragile strategies even when the aggregate result looks acceptable"
+          ]
+        },
+        {
+          "heading": "Plain-English Lesson",
+          "paragraphs": [
+            "Students need to understand that a strategy can be profitable and still not be live-worthy. The missing ingredient is usually stability.",
+            "The right mindset is not how to force a promotion. It is how to be honest enough to leave a strategy in shadow mode until it proves more."
+          ]
+        },
+        {
+          "heading": "Student Checkpoint",
+          "numbered": [
+            "Explain why one bad segment can matter more than a strong aggregate return.",
+            "Explain why recent-window weakness should block live promotion.",
+            "Explain why a serious gate protects capital and research credibility."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 7 - Paper Trading",
+      "sections": [
+        {
+          "heading": "What Paper Trading Is For",
+          "paragraphs": [
+            "Paper trading is the operational bridge between a backtest and real execution. It exists to expose mistakes that a clean historical simulation cannot reveal.",
+            "Students should treat paper trading as a serious validation phase, not as a formality."
+          ]
+        },
+        {
+          "heading": "Two Kinds Of Paper Trading",
+          "bullets": [
+            "Local paper trading: simulate fills and state transitions under your own assumptions",
+            "Exchange paper trading: send real testnet orders and handle venue behavior"
+          ]
+        },
+        {
+          "heading": "What To Watch During Paper Trading",
+          "bullets": [
+            "Does the bot act only on closed bars when it is supposed to?",
+            "Do the signals line up with the approved manifest?",
+            "Do fills, positions, and logs stay internally consistent?",
+            "Does the realized behavior still resemble the backtest assumptions?"
+          ]
+        },
+        {
+          "heading": "Scheduling Logic",
+          "paragraphs": [
+            "An hourly strategy does not need constant decision-making. It needs one correct decision after each fully closed hourly bar.",
+            "This is why schedulers, daemons, and always-on hosts matter. Reliability is part of the strategy."
+          ]
+        },
+        {
+          "heading": "Student Checkpoint",
+          "bullets": [
+            "Explain the difference between local paper trading and exchange testnet execution",
+            "Explain why paper trading can fail even when the backtest looked clean",
+            "Explain why operational timing matters for bar-based systems"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 8 - VPS Deployment",
+      "sections": [
+        {
+          "heading": "Why A VPS Matters",
+          "paragraphs": [
+            "A live or paper-trading bot should not depend on a laptop staying awake. A VPS turns the bot into an always-on service instead of a local experiment.",
+            "Students should understand that hosting is part of deployment risk management."
+          ]
+        },
+        {
+          "heading": "What A Good Bot Host Needs",
+          "bullets": [
+            "A stable operating system and enough resources for the workload",
+            "Secure SSH access and secret handling",
+            "A clear deployment directory and virtual environment",
+            "A scheduler or service manager such as systemd"
+          ]
+        },
+        {
+          "heading": "Operational Basics",
+          "numbered": [
+            "Clone the repo and pin dependencies.",
+            "Install secrets in local env files outside version control.",
+            "Run a manual cycle first before enabling the timer.",
+            "Use logs and status commands to confirm the service is healthy."
+          ]
+        },
+        {
+          "heading": "What Students Must Learn Here",
+          "bullets": [
+            "Deployment is not finished when the code runs once",
+            "A service must be restartable, observable, and recoverable",
+            "Server operations should be documented with aliases, SOPs, and health checks"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 9 - Live Execution And Risk Controls",
+      "sections": [
+        {
+          "heading": "Live Trading Changes The Standard",
+          "paragraphs": [
+            "Once real money is involved, the standard shifts from experimentation to controlled risk. A live bot is an operational and capital-risk system, not just a research result.",
+            "Students should learn that live rollout is staged: shadow, paper, tiny capital, then only gradual scaling."
+          ]
+        },
+        {
+          "heading": "Core Risk Controls",
+          "bullets": [
+            "Position sizing limits",
+            "Maximum drawdown tolerance",
+            "Kill switches and manual disable paths",
+            "Venue-specific execution safeguards",
+            "Clear separation between approved and research-only strategies"
+          ]
+        },
+        {
+          "heading": "What Must Be True Before Go-Live",
+          "numbered": [
+            "The strategy cleared the promotion gate.",
+            "Paper trading matched expectations closely enough.",
+            "The deployment host is stable and observable.",
+            "The operator knows how to pause, inspect, and recover the system."
+          ]
+        },
+        {
+          "heading": "Plain-English Lesson",
+          "paragraphs": [
+            "A bot should not go live because it feels ready. It should go live because the evidence says it is ready and the operating process says it is controlled.",
+            "Restraint is part of professional trading."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Module 10 - Monitoring Iteration And Scaling",
+      "sections": [
+        {
+          "heading": "The Bot Is Never Finished",
+          "paragraphs": [
+            "Deployment is not the end of the project. It is the start of a new phase where the job becomes observation, comparison, and disciplined iteration.",
+            "Students should learn how to improve a system without constantly destabilizing it."
+          ]
+        },
+        {
+          "heading": "What To Monitor",
+          "bullets": [
+            "Current position and account state",
+            "Recent signals and order outcomes",
+            "Drift between expected and realized behavior",
+            "Recent-window strategy health",
+            "Operational uptime and service reliability"
+          ]
+        },
+        {
+          "heading": "How To Iterate Safely",
+          "numbered": [
+            "Keep the current approved strategy stable while research continues separately.",
+            "Version important changes and checkpoint results.",
+            "Use paper or shadow validation before replacing a live candidate.",
+            "Prefer separate bots for separate edges instead of forcing one template across every market."
+          ]
+        },
+        {
+          "heading": "Scaling Lesson",
+          "paragraphs": [
+            "If multiple assets show valid but different behavior, the right answer is often multiple specialized bots rather than one generic bot trying to do everything.",
+            "Students should understand that operational clarity often beats theoretical elegance."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Labs",
+      "sections": [
+        {
+          "heading": "How Labs Should Work",
+          "paragraphs": [
+            "Labs should force students to convert the lesson into action. They should be specific enough to complete, but open enough to reveal whether the student actually understands the material."
+          ]
+        },
+        {
+          "heading": "Core Lab Sequence",
+          "numbered": [
+            "Lab 1 - Write and defend a market hypothesis",
+            "Lab 2 - Build a clean dataset with explicit venue and timeframe choices",
+            "Lab 3 - Run a walk-forward backtest and explain the leaderboard",
+            "Lab 4 - Paper trade the approved candidate and compare it to expectations"
+          ]
+        },
+        {
+          "heading": "What Good Labs Measure",
+          "bullets": [
+            "Clarity of reasoning",
+            "Ability to reject weak ideas",
+            "Ability to explain metrics in plain English",
+            "Ability to operate the system, not just discuss it"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Playbooks",
+      "sections": [
+        {
+          "heading": "What Belongs In Playbooks",
+          "paragraphs": [
+            "Playbooks are not lessons. They are operator documents: short, practical, repeatable, and recovery-oriented.",
+            "Use them for the actions that need to be performed correctly under time pressure or during routine operations."
+          ]
+        },
+        {
+          "heading": "Recommended Playbooks",
+          "bullets": [
+            "Research run playbook",
+            "Paper-trading daily check playbook",
+            "VPS deployment playbook",
+            "Exchange testnet playbook",
+            "Incident and recovery playbook"
+          ]
+        },
+        {
+          "heading": "Writing Standard",
+          "bullets": [
+            "Short commands",
+            "Clear expected outputs",
+            "Known failure modes",
+            "Recovery steps in the right order"
+          ]
+        }
+      ]
+    }
+  ]
+}
