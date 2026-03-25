@@ -122,6 +122,12 @@ Open a new VS Code terminal, then use:
   - show the VPS Hyperliquid bot status
 - `ktd-do-hl-once`
   - force one immediate VPS Hyperliquid cycle
+- `ktd-do-dashboard`
+  - open the VPS dashboard in a browser
+- `ktd-do-dashboard-status`
+  - show the VPS dashboard service status
+- `ktd-do-dashboard-logs`
+  - show the VPS dashboard logs
 
 ## Restarting VS Code
 
@@ -363,6 +369,10 @@ Daily VPS operations:
   - inspect recent failures or warnings
 - `ktd-do-hl-once`
   - run one immediate manual cycle
+- `ktd-do-dashboard-status`
+  - confirm the web dashboard service is running
+- `ktd-do-dashboard`
+  - open the dashboard page in a browser
 
 When updating the server after repo changes:
 1. `ktd-do-ssh`
@@ -374,6 +384,10 @@ When updating the server after repo changes:
 
 Runtime compatibility note:
 - sklearn is pinned to `1.6.1` because the saved live model bundle was built with that version
+
+Dashboard note:
+- the Droplet can now host a lightweight status page
+- recommended access pattern is to expose port `8787` only to your IP through the DigitalOcean firewall
 
 ## Current Recommendation
 

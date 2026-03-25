@@ -1,0 +1,16 @@
+[Unit]
+Description=KalenTheDon Hyperliquid Testnet Dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/KalenTheDon
+ExecStart=/opt/KalenTheDon/.venv/bin/python /opt/KalenTheDon/src/deployment/hyperliquid_testnet_dashboard.py --host 0.0.0.0 --port 8787
+Restart=always
+RestartSec=5
+StandardOutput=append:/opt/KalenTheDon/deployment/hyperliquid_dashboard.log
+StandardError=append:/opt/KalenTheDon/deployment/hyperliquid_dashboard.log
+
+[Install]
+WantedBy=multi-user.target

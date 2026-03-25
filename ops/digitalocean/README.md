@@ -73,6 +73,34 @@ cat /opt/KalenTheDon/deployment/hyperliquid_testnet_runner.log
 /opt/KalenTheDon/.venv/bin/python /opt/KalenTheDon/src/deployment/hyperliquid_testnet_status.py
 ```
 
+## Dashboard
+
+A lightweight status dashboard can run continuously on the Droplet.
+
+Service file:
+- [ktd-hyperliquid-dashboard.service](/Users/kalenthedon/KalenTheDon/ops/systemd/ktd-hyperliquid-dashboard.service)
+
+It serves:
+- `/` HTML dashboard
+- `/status.json` JSON status
+
+Default URL:
+
+```text
+http://YOUR_DROPLET_IP:8787
+```
+
+Install it on the Droplet:
+
+```bash
+cp /opt/KalenTheDon/ops/systemd/ktd-hyperliquid-dashboard.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now ktd-hyperliquid-dashboard.service
+systemctl status --no-pager ktd-hyperliquid-dashboard.service
+```
+
+If you use a DigitalOcean firewall, allow inbound TCP `8787` from your IP only.
+
 ## Local Shortcuts
 
 After opening a new local terminal:
@@ -83,6 +111,8 @@ ktd-do-timer
 ktd-do-logs
 ktd-do-hl-check
 ktd-do-hl-once
+ktd-do-dashboard-status
+ktd-do-dashboard-logs
 ```
 
 These are defined in [project_aliases.zsh](/Users/kalenthedon/KalenTheDon/project_aliases.zsh).
