@@ -12,6 +12,7 @@ if __package__ is None or __package__ == "":
     sys.path.append(str(Path(__file__).resolve().parents[2]))
 
 from src.deployment.hyperliquid_testnet import (
+    cap_notional_to_account_size,
     dump_json_compact,
     fetch_account_snapshot,
     fetch_position_snapshot,
@@ -94,9 +95,11 @@ def run_hyperliquid_testnet_cycle(
     order_log_path: str = HL_TESTNET_ORDER_LOG_PATH,
     position_notional_usd: float = 10_000.0,
     slippage_bps: float = 10.0,
-    retry_slippage_bps: str = "10,20,50,100",
+    retry_slippage_bps: str = "10,25,50,100,200",
     lookback_bars: int = 400,
     settle_wait_seconds: float = 2.0,
+    max_account_leverage: float = 3.0,
+    min_notional_usd: float = 100.0,
 ) -> dict:
     manifest = load_live_strategy_manifest(path=manifest_path) if manifest_path else load_live_strategy_manifest()
     exchange, info, creds = make_testnet_exchange()
@@ -104,6 +107,12 @@ def run_hyperliquid_testnet_cycle(
 
     position_before = fetch_position_snapshot(info, creds["account_address"], manifest["symbol"])
     account_before = fetch_account_snapshot(info, creds["account_address"])
+    effective_position_notional_usd = cap_notional_to_account_size(
+        requested_notional_usd=position_notional_usd,
+        account_value_usd=account_before.get("account_value_usd", 0.0),
+        max_account_leverage=max_account_leverage,
+        min_notional_usd=min_notional_usd,
+    )
     sync_exchange_state_into_runtime_state(
         state_path, manifest, position_before, account_before, runtime_signal_source=runtime_signal_source
     )
@@ -129,7 +138,7 @@ def run_hyperliquid_testnet_cycle(
                 exchange=exchange,
                 info=info,
                 symbol=manifest["symbol"],
-                notional_usd=position_notional_usd,
+                notional_usd=effective_position_notional_usd,
                 slippage_bps_ladder=slippage_ladder,
             )
         elif result["action"] == "exit_short" and position_before["in_short_position"]:
@@ -158,7 +167,7 @@ def run_hyperliquid_testnet_cycle(
                 "exchange_action": exchange_action,
                 "symbol": manifest["symbol"],
                 "signal_data_source": runtime_signal_source,
-                "requested_notional_usd": position_notional_usd,
+                "requested_notional_usd": effective_position_notional_usd,
                 "requested_size": order_response.get("requested_size"),
                 "slippage_bps": order_response.get("slippage_bps", slippage_bps),
                 "attempt_count": order_response.get("attempt_count", 1),
@@ -179,7 +188,8 @@ def run_hyperliquid_testnet_cycle(
         "research_data_source": manifest["data_source"],
         "signal_data_source": runtime_signal_source,
         "symbol": manifest["symbol"],
-        "position_notional_usd": float(position_notional_usd),
+        "position_notional_usd": float(effective_position_notional_usd),
+        "requested_position_notional_usd": float(position_notional_usd),
         "slippage_bps": float(slippage_bps),
         "slippage_bps_ladder": slippage_ladder,
         "exchange_position_size_before": float(position_before.get("size", 0.0)),
@@ -208,9 +218,11 @@ def main() -> None:
     parser.add_argument("--order-log-path", default=HL_TESTNET_ORDER_LOG_PATH)
     parser.add_argument("--position-notional-usd", type=float, default=10_000.0)
     parser.add_argument("--slippage-bps", type=float, default=10.0)
-    parser.add_argument("--retry-slippage-bps", default="10,20,50,100")
+    parser.add_argument("--retry-slippage-bps", default="10,25,50,100,200")
     parser.add_argument("--lookback-bars", type=int, default=400)
     parser.add_argument("--settle-wait-seconds", type=float, default=2.0)
+    parser.add_argument("--max-account-leverage", type=float, default=3.0)
+    parser.add_argument("--min-notional-usd", type=float, default=100.0)
     args = parser.parse_args()
 
     try:
@@ -224,6 +236,8 @@ def main() -> None:
             retry_slippage_bps=args.retry_slippage_bps,
             lookback_bars=args.lookback_bars,
             settle_wait_seconds=args.settle_wait_seconds,
+            max_account_leverage=args.max_account_leverage,
+            min_notional_usd=args.min_notional_usd,
         )
     except RuntimeError as exc:
         print(f"hyperliquid_testnet_setup_error={exc}")
