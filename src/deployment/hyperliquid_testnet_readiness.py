@@ -119,6 +119,10 @@ def build_readiness() -> dict:
         blockers.append(f"order fill rate too low ({fill_rate:.0%} < 90%)")
     if rejected_orders:
         blockers.append("exchange execution still showing rejected orders")
+    if status.get("runtime_stale"):
+        blockers.append(
+            f"runtime state is stale ({float(status.get('last_bar_age_hours') or 0.0):.1f}h since last bar update)"
+        )
 
     return {
         "status": status,

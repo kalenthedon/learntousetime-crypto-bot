@@ -71,6 +71,7 @@ def render_dashboard(status: dict) -> str:
             "Latest Signal",
             [
                 ("Bar Timestamp", latest_signal.get("bar_timestamp") or status.get("last_bar_timestamp")),
+                ("Last Bar Age Hours", status.get("last_bar_age_hours")),
                 ("Action", latest_signal.get("action") or status.get("last_signal")),
                 ("Probability", latest_signal.get("proba") or status.get("last_probability")),
                 ("Regime", latest_signal.get("regime")),
@@ -85,6 +86,7 @@ def render_dashboard(status: dict) -> str:
                 ("Exchange Action", latest_order.get("exchange_action")),
                 ("Requested Notional USD", latest_order.get("requested_notional_usd")),
                 ("Position Size After", latest_order.get("position_size_after")),
+                ("Runtime Stale", status.get("runtime_stale")),
             ],
         ),
     ]

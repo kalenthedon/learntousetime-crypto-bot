@@ -27,8 +27,11 @@ def main() -> None:
     parser.add_argument("--order-log-path", default="deployment/hyperliquid_testnet_order_log.csv")
     parser.add_argument("--position-notional-usd", type=float, default=10_000.0)
     parser.add_argument("--slippage-bps", type=float, default=10.0)
+    parser.add_argument("--retry-slippage-bps", default="10,25,50,100,200")
     parser.add_argument("--lookback-bars", type=int, default=400)
     parser.add_argument("--settle-wait-seconds", type=float, default=2.0)
+    parser.add_argument("--max-account-leverage", type=float, default=3.0)
+    parser.add_argument("--min-notional-usd", type=float, default=100.0)
     parser.add_argument("--delay-seconds", type=int, default=300)
     parser.add_argument("--run-immediately", action="store_true")
     args = parser.parse_args()
@@ -42,8 +45,11 @@ def main() -> None:
                 order_log_path=args.order_log_path,
                 position_notional_usd=args.position_notional_usd,
                 slippage_bps=args.slippage_bps,
+                retry_slippage_bps=args.retry_slippage_bps,
                 lookback_bars=args.lookback_bars,
                 settle_wait_seconds=args.settle_wait_seconds,
+                max_account_leverage=args.max_account_leverage,
+                min_notional_usd=args.min_notional_usd,
             )
         )
 
@@ -59,8 +65,11 @@ def main() -> None:
                 order_log_path=args.order_log_path,
                 position_notional_usd=args.position_notional_usd,
                 slippage_bps=args.slippage_bps,
+                retry_slippage_bps=args.retry_slippage_bps,
                 lookback_bars=args.lookback_bars,
                 settle_wait_seconds=args.settle_wait_seconds,
+                max_account_leverage=args.max_account_leverage,
+                min_notional_usd=args.min_notional_usd,
             )
             print(result)
         except Exception as exc:

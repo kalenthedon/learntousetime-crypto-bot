@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import json
 from json import JSONDecodeError
+from datetime import datetime, timezone
 from pathlib import Path
 import sys
 
@@ -31,6 +32,19 @@ def _load_csv_rows(path: str) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def _parse_ts(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    normalized = str(value).replace("Z", "+00:00")
+    try:
+        dt = datetime.fromisoformat(normalized)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def build_status() -> dict:
     state = _load_json(HL_TESTNET_STATE_PATH)
     signals = _load_csv_rows(HL_TESTNET_SIGNAL_LOG_PATH)
@@ -42,6 +56,13 @@ def build_status() -> dict:
     except Exception:
         effective_leverage = None
     latest_order = orders[-1] if orders else {}
+    last_bar_ts = _parse_ts(state.get("last_bar_timestamp"))
+    updated_at_ts = _parse_ts(state.get("updated_at"))
+    now = datetime.now(timezone.utc)
+    last_bar_age_hours = (now - last_bar_ts).total_seconds() / 3600.0 if last_bar_ts else None
+    updated_age_hours = (now - updated_at_ts).total_seconds() / 3600.0 if updated_at_ts else None
+    runtime_stale = bool(last_bar_age_hours is not None and last_bar_age_hours > 3.0)
+    state_stale = bool(updated_age_hours is not None and updated_age_hours > 3.0)
     position_log_mismatch = (
         bool(state.get("in_short_position"))
         and bool(latest_order)
@@ -68,8 +89,13 @@ def build_status() -> dict:
         "exchange_account_value_source": state.get("exchange_account_value_source"),
         "effective_leverage": effective_leverage,
         "last_bar_timestamp": state.get("last_bar_timestamp"),
+        "last_bar_age_hours": last_bar_age_hours,
         "last_signal": state.get("last_signal"),
         "last_probability": state.get("last_probability"),
+        "updated_at": state.get("updated_at"),
+        "updated_age_hours": updated_age_hours,
+        "runtime_stale": runtime_stale,
+        "state_stale": state_stale,
         "latest_signal_row": signals[-1] if signals else {},
         "latest_order_row": latest_order,
         "signal_log_rows": len(signals),
@@ -154,6 +180,11 @@ def render_report(status: dict) -> str:
             f" | size_after={latest_order.get('position_size_after') or 'n/a'}"
             f" | attempts={latest_order.get('attempt_count') or '1'}"
         ),
+        (
+            f"Freshness: last_bar_age_h={status.get('last_bar_age_hours'):.2f}"
+            f" | state_age_h={status.get('updated_age_hours'):.2f}"
+            f" | runtime_stale={status.get('runtime_stale')}"
+        ) if status.get("last_bar_age_hours") is not None and status.get("updated_age_hours") is not None else "Freshness: n/a",
     ]
     if status.get("position_log_mismatch"):
         lines.append("Position Log Note: live position is open, but latest order log does not reflect the current open size.")
