@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import json
 from json import JSONDecodeError
+from datetime import datetime, timezone
 from pathlib import Path
 import sys
 
@@ -31,10 +32,42 @@ def _load_csv_rows(path: str) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def _parse_ts(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    normalized = str(value).replace("Z", "+00:00")
+    try:
+        dt = datetime.fromisoformat(normalized)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def build_status() -> dict:
     state = _load_json(HL_TESTNET_STATE_PATH)
     signals = _load_csv_rows(HL_TESTNET_SIGNAL_LOG_PATH)
     orders = _load_csv_rows(HL_TESTNET_ORDER_LOG_PATH)
+    account_value = state.get("exchange_account_value_usd")
+    position_value = state.get("exchange_position_value_usd")
+    try:
+        effective_leverage = abs(float(position_value or 0.0)) / float(account_value or 0.0) if float(account_value or 0.0) > 0 else None
+    except Exception:
+        effective_leverage = None
+    latest_order = orders[-1] if orders else {}
+    last_bar_ts = _parse_ts(state.get("last_bar_timestamp"))
+    updated_at_ts = _parse_ts(state.get("updated_at"))
+    now = datetime.now(timezone.utc)
+    last_bar_age_hours = (now - last_bar_ts).total_seconds() / 3600.0 if last_bar_ts else None
+    updated_age_hours = (now - updated_at_ts).total_seconds() / 3600.0 if updated_at_ts else None
+    runtime_stale = bool(last_bar_age_hours is not None and last_bar_age_hours > 3.0)
+    state_stale = bool(updated_age_hours is not None and updated_age_hours > 3.0)
+    position_log_mismatch = (
+        bool(state.get("in_short_position"))
+        and bool(latest_order)
+        and float(latest_order.get("position_size_after") or 0.0) == 0.0
+    )
     return {
         "state_exists": bool(state),
         "execution_venue": state.get("execution_venue"),
@@ -47,19 +80,27 @@ def build_status() -> dict:
         "held_bars": state.get("held_bars"),
         "entry_price": state.get("entry_price"),
         "exchange_position_size": state.get("exchange_position_size"),
+        "exchange_position_value_usd": state.get("exchange_position_value_usd"),
         "exchange_unrealized_pnl_usd": state.get("exchange_unrealized_pnl_usd"),
         "exchange_account_value_usd": state.get("exchange_account_value_usd"),
         "exchange_perp_account_value_usd": state.get("exchange_perp_account_value_usd"),
         "exchange_withdrawable_usd": state.get("exchange_withdrawable_usd"),
         "exchange_spot_usdc_total": state.get("exchange_spot_usdc_total"),
         "exchange_account_value_source": state.get("exchange_account_value_source"),
+        "effective_leverage": effective_leverage,
         "last_bar_timestamp": state.get("last_bar_timestamp"),
+        "last_bar_age_hours": last_bar_age_hours,
         "last_signal": state.get("last_signal"),
         "last_probability": state.get("last_probability"),
+        "updated_at": state.get("updated_at"),
+        "updated_age_hours": updated_age_hours,
+        "runtime_stale": runtime_stale,
+        "state_stale": state_stale,
         "latest_signal_row": signals[-1] if signals else {},
-        "latest_order_row": orders[-1] if orders else {},
+        "latest_order_row": latest_order,
         "signal_log_rows": len(signals),
         "order_log_rows": len(orders),
+        "position_log_mismatch": position_log_mismatch,
     }
 
 
@@ -96,6 +137,14 @@ def render_report(status: dict) -> str:
     latest_order = status.get("latest_order_row") or {}
     latest_order_payload = _parse_order_response(latest_order)
     latest_order_errors = _extract_order_errors(latest_order_payload)
+    position_line = (
+        f"Position: size={status.get('exchange_position_size')}"
+        f" | entry={status.get('entry_price')}"
+        f" | value=${status.get('exchange_position_value_usd')}"
+        f" | unrealized_pnl=${status.get('exchange_unrealized_pnl_usd')}"
+    )
+    if status.get("effective_leverage") is not None:
+        position_line += f" | effective_leverage={status.get('effective_leverage'):.2f}x"
     lines = [
         "Hyperliquid Testnet Report",
         (
@@ -109,11 +158,7 @@ def render_report(status: dict) -> str:
             f" | trade_enabled={status.get('trade_enabled')}"
             f" | in_position={status.get('in_short_position')}"
         ),
-        (
-            f"Position: size={status.get('exchange_position_size')}"
-            f" | entry={status.get('entry_price')}"
-            f" | unrealized_pnl=${status.get('exchange_unrealized_pnl_usd')}"
-        ),
+        position_line,
         (
             f"Account: value=${status.get('exchange_account_value_usd')}"
             f" | perp_value=${status.get('exchange_perp_account_value_usd')}"
@@ -135,7 +180,14 @@ def render_report(status: dict) -> str:
             f" | size_after={latest_order.get('position_size_after') or 'n/a'}"
             f" | attempts={latest_order.get('attempt_count') or '1'}"
         ),
+        (
+            f"Freshness: last_bar_age_h={status.get('last_bar_age_hours'):.2f}"
+            f" | state_age_h={status.get('updated_age_hours'):.2f}"
+            f" | runtime_stale={status.get('runtime_stale')}"
+        ) if status.get("last_bar_age_hours") is not None and status.get("updated_age_hours") is not None else "Freshness: n/a",
     ]
+    if status.get("position_log_mismatch"):
+        lines.append("Position Log Note: live position is open, but latest order log does not reflect the current open size.")
     if latest_order_errors:
         lines.append(f"Latest Order Errors: {' | '.join(latest_order_errors)}")
     return "\n".join(lines)

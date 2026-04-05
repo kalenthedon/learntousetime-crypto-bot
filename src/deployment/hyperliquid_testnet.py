@@ -172,6 +172,24 @@ def calculate_order_size(info: Info, symbol: str, notional_usd: float) -> tuple[
     return size, mid
 
 
+def cap_notional_to_account_size(
+    requested_notional_usd: float,
+    account_value_usd: float,
+    max_account_leverage: float = 3.0,
+    min_notional_usd: float = 100.0,
+) -> float:
+    requested_notional_usd = float(requested_notional_usd)
+    account_value_usd = float(account_value_usd)
+    if requested_notional_usd <= 0:
+        raise RuntimeError("requested_notional_usd must be positive")
+    if account_value_usd <= 0:
+        return requested_notional_usd
+    capped_notional = min(requested_notional_usd, account_value_usd * float(max_account_leverage))
+    if capped_notional <= 0:
+        return requested_notional_usd
+    return max(float(min_notional_usd), capped_notional)
+
+
 def extract_order_errors(response: dict | None) -> list[str]:
     if not isinstance(response, dict):
         return []
